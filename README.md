@@ -73,6 +73,7 @@ El envío de correos requiere aprobación humana. El diagrama describe el proces
 | Inspección asistida por Claude (carril 2) | Implementada sin API: paquete con datos personales tapados para el Claude de AZA ([guía](docs/CARRIL2_CLAUDE.md)) |
 | Integración con Office 365 | Adaptador de carpeta implementado; flujos de Power Automate documentados, pendientes de montar en AZA ([guía](docs/AUTOMATIZACION_O365.md)) |
 | Datos del tablero (`tablero_AAAA-MM.json`) y verificador de cifras | Implementado y probado; el adaptador de carpeta lo deja en `Salidas/` |
+| Visor local del tablero (`visor_AAAA-MM.html`, sin conexión) | Implementado; la demo lo genera. La página de SharePoint sigue pendiente |
 | Tablero para aprobación de correos | Prototipo visual aparte; estrategia y paso a paso en [docs/TABLERO.md](docs/TABLERO.md) |
 
 La validación se realiza con reglas deterministas. Los parámetros del proceso, como la tolerancia y el día de corte, se mantienen en `config/reglas.yaml`.

@@ -17,6 +17,7 @@
 | Borrador de correo con las cifras de la validación | `tests/test_flujo.py` |
 | Contrato JSON del tablero: cuadra con el Excel, enlaza correos, es estable | `tests/test_tablero.py` |
 | Verificador de cifras: detecta cifras cambiadas, borradas o inventadas | `tests/test_tablero.py` |
+| Visor local del tablero: incrusta el JSON completo y no deja cerrar el `<script>` | `tests/test_tablero.py` |
 
 GitHub las corre en cada cambio (`.github/workflows/pruebas.yml`).
 

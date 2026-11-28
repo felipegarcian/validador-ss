@@ -266,6 +266,12 @@ Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` 
     *Hecho cuando:* Gestión Humana entiende el estado del mes y sabe qué atender sin abrir el
     Excel.
 
+    **Mientras tanto, visor local.** `salidas/visor.py` arma una página HTML sin conexión con las
+    mismas vistas por rol (Dirección, Gestión Humana, borradores, Contabilidad), solo de lectura.
+    La demo la deja en `demo_salida/2026-10/visor_2026-10.html`; para otro JSON:
+    `python -m validador.salidas.visor Salidas/tablero_AAAA-MM.json --abrir`. Trae nombres y
+    cédulas: se guarda con los mismos cuidados que el JSON y no reemplaza la página por rol.
+
 ### Fase 3. Claude en el tablero: C1 y C2 (desarrollo, 1 semana)
 
 13. **Dependencia opcional.** En `pyproject.toml`, agregar `ia = ["anthropic>=1"]` en

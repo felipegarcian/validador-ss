@@ -135,3 +135,28 @@ def test_texto_de_ia_con_cifra_inventada_se_detecta():
     malo = "7 de 12 habilitados; faltan $174.785 y 3 casos."
     assert not verificador.sin_cifras_nuevas(malo, permitidas)
     assert verificador.cifras_nuevas(malo, permitidas) == {"$174.785", "3"}
+
+
+def test_el_visor_incrusta_el_tablero(tmp_path):
+    import re
+
+    from validador.salidas import visor
+
+    _mes(tmp_path)
+    ruta = tmp_path / "2026-10" / "visor_2026-10.html"
+    assert ruta.exists()  # la demo lo deja junto al JSON
+    pagina = ruta.read_text(encoding="utf-8")
+    incrustado = re.search(r'<script id="datos" type="application/json">(.*?)</script>', pagina, re.S).group(1)
+    original = json.loads((tmp_path / "2026-10" / "tablero_2026-10.json").read_text(encoding="utf-8"))
+    assert json.loads(incrustado) == original
+    assert "https://" not in pagina and "http://" not in pagina  # funciona sin conexión
+
+
+def test_el_visor_no_deja_cerrar_el_script():
+    from validador.salidas import visor
+
+    datos = {"periodo": "2026-10", "casos": [{"nombre": "</script><script>alert(1)</script>"}]}
+    pagina = visor.html(datos)
+    bloque = pagina.split('<script id="datos" type="application/json">', 1)[1]
+    assert bloque.index("</script>") > bloque.index("alert(1)")
+    assert json.loads(bloque.split("</script>", 1)[0]) == datos

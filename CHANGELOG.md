@@ -16,6 +16,7 @@ Este archivo sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Datos del tablero en `tablero_AAAA-MM.json` (`salidas/tablero.py`): indicadores, casos y correos enlazados a su caso. Lo escriben la demo y el adaptador de carpeta en `Salidas/`.
 - Verificador de cifras (`salidas/verificador.py`) para comprobar que un correo editado o un texto de IA no cambie ni invente cifras.
 - `calendario.dias_habiles_hasta` para los días hábiles que faltan al corte.
+- Visor local del tablero (`python -m validador.salidas.visor`): página HTML sin conexión, solo de lectura, con las vistas por rol; la demo deja `visor_AAAA-MM.html` junto al JSON.
 
 ### Changed
 
