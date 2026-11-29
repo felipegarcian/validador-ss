@@ -17,7 +17,12 @@
 | Borrador de correo con las cifras de la validación | `tests/test_flujo.py` |
 | Contrato JSON del tablero: cuadra con el Excel, enlaza correos, es estable | `tests/test_tablero.py` |
 | Verificador de cifras: detecta cifras cambiadas, borradas o inventadas | `tests/test_tablero.py` |
-| Visor local del tablero: incrusta el JSON completo y no deja cerrar el `<script>` | `tests/test_tablero.py` |
+| Contrato v2: los grupos suman el total; plazo, ajuste, historial y totales de Contabilidad | `tests/test_tablero.py` |
+| Demo del tablero: el motor da 38, 6, 3 y 19 de 66, como el prototipo | `tests/test_tablero.py` |
+| Tablero local: funciona sin conexión, ningún dato puede ejecutar código, usa el patrón de cifras del verificador y omite meses dañados | `tests/test_tablero.py` |
+| Cambio de mes en la misma carpeta (a tiempo, tarde o temprano): sin 7.1 falsos y con los reales; fecha de recibido en hora de Colombia | `tests/test_carril2.py` |
+| Cierre del mes en el adaptador: fecha, repetición sin duplicados, aplazamientos y entregas que no deben quedar en NO ENVIÓ | `tests/test_carril2.py` |
+| El adaptador de carpeta deja el tablero local en `Salidas/` | `tests/test_carril2.py` |
 
 GitHub las corre en cada cambio (`.github/workflows/pruebas.yml`).
 
@@ -25,6 +30,16 @@ GitHub las corre en cada cambio (`.github/workflows/pruebas.yml`).
 
 `python -m validador.demo` genera doce prestadores ficticios con un caso de cada tipo y
 verifica a la vista que cada uno cae en el estado correcto.
+
+`python -m validador.demo_tablero --abrir` genera tres meses con 68 prestadores ficticios para
+revisar el tablero. La interacción se revisa a mano; pytest no abre un navegador:
+
+- [ ] Al tocar una tarjeta o un tramo de la barra cambia la lista de personas.
+- [ ] Al cambiar una cifra del borrador se bloquean «Marcar como revisado» y «Copiar correo».
+- [ ] Al marcar un borrador como revisado se abre el siguiente caso y sube el conteo.
+- [ ] El CSV de Contabilidad abre en Excel con tildes y columnas separadas.
+- [ ] Las pestañas se recorren con las flechas del teclado.
+- [ ] Se ve bien en escritorio, en móvil (375 px), en claro y en oscuro.
 
 ## Nivel 3: prueba con meses históricos (pendiente, requiere a AZA)
 
@@ -55,5 +70,5 @@ Los umbrales son una propuesta del equipo.
 ## Lo que todavía no tiene prueba
 
 Lectura de PDF reales, conexión a Office 365, escritura en un Excel abierto, inspección con
-Claude y tablero. Las pruebas previstas para el tablero y la capa de Claude están en
+Claude, y los flujos y la página del tablero en SharePoint. Las pruebas previstas para el tablero y la capa de Claude están en
 [TABLERO.md](TABLERO.md), sección 8.

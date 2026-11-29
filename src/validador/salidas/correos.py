@@ -7,11 +7,9 @@ from __future__ import annotations
 
 from datetime import date
 
+from ..calendario import MESES
 from ..esquema import Estado, Expectativa, Reglas, Resultado, Soporte
 from ..reglas import calcular_ajuste
-
-MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
-         "octubre", "noviembre", "diciembre"]
 
 # causal: (asunto, cuerpo). Marcadores entre llaves.
 PLANTILLAS: dict[str, tuple[str, str]] = {

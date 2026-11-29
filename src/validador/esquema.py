@@ -87,6 +87,7 @@ class Reglas(BaseModel):
     tipo_cotizante: str = "59"
     especial_a_revision: bool = True    # tabla de parámetros: "marcar siempre como revisión manual"
     dia_habil_corte: int = 5
+    dia_clave: int = Field(default=15, ge=1, le=28)  # solo informa en el tablero; no está en el procedimiento
 
     def ibc_requerido(self, exp: Expectativa) -> int | None:
         """BASE RTTE × 40 %, redondeado al peso. Especial: nunca menos que el SMMLV."""

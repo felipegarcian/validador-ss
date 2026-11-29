@@ -7,11 +7,13 @@ riesgo ("ARL RIESGO II"), por eso se buscan por prefijo.
 """
 from __future__ import annotations
 
+import re
 import unicodedata
 from pathlib import Path
 
 from openpyxl import load_workbook
 
+from .calendario import MESES
 from .esquema import Expectativa
 
 # campo -> prefijos aceptados (ya normalizados). Editables en config/reglas.yaml.
@@ -86,6 +88,15 @@ def cargar_base(ruta: str | Path, columnas: dict[str, list[str]] | None = None) 
             ibc_40_base=float(ibc40) if isinstance(ibc40, (int, float)) else None,
         )
     return resultado
+
+
+def periodo_de_base(ruta: str | Path) -> str | None:
+    """AAAA-MM según el encabezado BASE RTTE ("BASE RTTE OCTUBRE 2026"); None si no trae mes y año."""
+    hoja = load_workbook(ruta, data_only=True).worksheets[0]
+    fila_enc, pos = ubicar_columnas(hoja)
+    titulo = normalizar(hoja.cell(row=fila_enc, column=pos["base_rtte"] + 1).value)
+    hallado = re.search(rf"\b({'|'.join(MESES)})\b.*?\b(20\d\d)\b", titulo)
+    return f"{hallado[2]}-{MESES.index(hallado[1]) + 1:02d}" if hallado else None
 
 
 # Compatibilidad con la versión anterior
