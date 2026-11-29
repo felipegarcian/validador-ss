@@ -22,6 +22,7 @@ Este archivo sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- README con la identidad de Inspector Pila: logo, capturas del tablero con datos ficticios, guía de colores y diagrama alineado con los estados del motor. Aclara que `config/reglas.yaml` todavía no se aplica.
 - El contrato del tablero pasa a la versión 2: agrega grupos, avance, plazo, totales de Contabilidad, parámetros, plantillas y, por caso, ajuste, evidencia e historial. Los campos de la versión 1 se conservan, pero el tablero local solo lee la 2: hay que volver a procesar los meses anteriores.
 - README actualizado con los créditos del equipo y los perfiles de GitHub proporcionados.
 - La persona se identifica primero por una cédula de la Base presente en el PDF y después por el nombre del remitente.

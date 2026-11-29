@@ -1,25 +1,62 @@
-# Validador de soportes de pago de seguridad social
+<p align="center">
+  <img src="docs/imagenes/inspector_pila.png" alt="Inspector Pila" width="560">
+</p>
 
-[![Pruebas](https://github.com/felipegarcian/validador-ss/actions/workflows/pruebas.yml/badge.svg?branch=main)](https://github.com/felipegarcian/validador-ss/actions/workflows/pruebas.yml)
+<h1 align="center">Inspector Pila</h1>
 
-Herramienta para validar soportes de pago de seguridad social frente a la liquidación mensual y generar un Excel maestro auditable junto con borradores de correo para revisión. Hace parte del reto **Validación de soportes de pago de seguridad social** de **Inteligencia artificial**, desarrollado para AZA Gestión del Riesgo.
+<p align="center">
+  <strong>Validador de soportes de pago de seguridad social</strong><br>
+  Revisa cada planilla PILA, explica el resultado y prepara el correo. Una persona aprueba cada envío.
+</p>
 
-> **Estado del proyecto:** el flujo local de validación, generación del Excel y borradores funciona con datos ficticios. El carril 2 con Claude funciona sin API (copiar y pegar guiado) y el motor puede trabajar sobre una carpeta de SharePoint alimentada por Power Automate. Falta probar los flujos de Power Automate en el tenant de AZA y construir el tablero de aprobación.
+<p align="center">
+  <a href="https://github.com/felipegarcian/validador-ss/actions/workflows/pruebas.yml"><img src="https://github.com/felipegarcian/validador-ss/actions/workflows/pruebas.yml/badge.svg?branch=main" alt="Estado de las pruebas en main"></a>
+</p>
+
+Inspector Pila compara las planillas de seguridad social con la Base mensual. Genera un Excel maestro auditable, los archivos de AZA diligenciados, un tablero y borradores de correo para revisión. Hace parte del reto **Validación de soportes de pago de seguridad social** de **Inteligencia artificial**, desarrollado para AZA Gestión del Riesgo.
+
+- **Las reglas deciden.** El código determinista calcula los estados y las cifras. Claude solo ayuda a leer formatos nuevos; las mismas reglas validan lo que lee.
+- **Las personas aprueban.** El motor y el tablero no envían correos: solo preparan borradores.
+- **Cada resultado se puede revisar.** Queda con su motivo y su registro en la bitácora. La Base original no se modifica.
+
+> **Estado del proyecto:** el motor, los borradores, el tablero local y el cierre de mes funcionan con datos ficticios. La lectura con Claude (carril 2) funciona sin API, copiando y pegando con una guía. Falta probar con PDF reales y Power Automate, montar los flujos en el tenant de AZA y crear la página de SharePoint.
 
 ## Tabla de contenido
 
+- [El tablero](#el-tablero)
 - [Equipo](#equipo)
 - [Flujo general](#flujo-general)
 - [Funcionalidades y estado](#funcionalidades-y-estado)
 - [Requisitos](#requisitos)
 - [Instalación y uso](#instalación-y-uso)
 - [Configuración](#configuración)
+- [Identidad visual](#identidad-visual)
 - [Estructura del proyecto](#estructura-del-proyecto)
 - [Privacidad y seguridad de datos](#privacidad-y-seguridad-de-datos)
 - [Contribuir](#contribuir)
 - [Versiones y cambios](#versiones-y-cambios)
 - [Licencia](#licencia)
 - [Documentación](#documentación)
+
+## El tablero
+
+Funciona en un solo archivo HTML, sin conexión, en modo claro y oscuro, y se adapta al celular. Las capturas muestran personas y cifras ficticias.
+
+**Dirección:** el avance del mes y lo que falta por atender.
+
+![Vista de Dirección con 38 habilitados, 6 por corregir, 3 en revisión y 19 sin enviar, de 66 prestadores](docs/imagenes/tablero_direccion.png)
+
+**Gestión Humana:** cada caso con su motivo, el cálculo del ajuste y los datos de la planilla. Más abajo está el borrador del correo; si al editarlo cambia una cifra, no se puede marcar como revisado ni copiar con el botón.
+
+![Vista de Gestión Humana con un caso pendiente de ajuste: IBC pagado y requerido, cálculo del ajuste y datos de la planilla](docs/imagenes/tablero_gestion.png)
+
+También tiene las vistas **Contabilidad** (quién puede cobrar, con exportación a CSV) y **Reglas y plantillas** (los valores que usó el motor). Después de la [instalación](#instalación-y-uso), ábrelo con la demo:
+
+```bash
+python -m validador.demo_tablero --abrir
+```
+
+> El tablero no envía correos ni guarda las ediciones. Con datos reales incluye datos personales y **sus pestañas no son permisos**: quien abre el archivo ve todo. Más detalles en [docs/TABLERO.md](docs/TABLERO.md).
 
 ## Equipo
 
@@ -35,31 +72,42 @@ Herramienta para validar soportes de pago de seguridad social frente a la liquid
 
 ## Flujo general
 
-El siguiente diagrama resume el flujo funcional previsto. La lectura local y la generación del Excel y los borradores están implementadas; las integraciones con Outlook/Office 365 y el tablero siguen pendientes.
+El diagrama resume el proceso previsto. El motor, los borradores y el tablero local ya funcionan con datos ficticios. Los flujos de Power Automate, incluidos la recepción, la aprobación y el envío de correos, están documentados y faltan por montar en AZA.
 
 ```mermaid
-flowchart LR
-    BASE["Contabilidad prepara la Base del mes"] --> EXPECT["Base para SS"]
-    MAIL["Prestador envía correo con planilla PDF"] --> READ{"¿Se puede leer el soporte?"}
-    READ -- No --> REVIEW["Revisión manual"]
-    READ -- Sí --> VALID{"¿Los datos y el periodo son correctos?"}
-    VALID -- No --> DRAFT["Crear borrador de devolución"]
-    VALID -- Sí --> PAID{"¿Pagó el IBC?"}
-    PAID -- No --> UNPAID["Registrar estado de pago pendiente"]
-    PAID -- Sí --> CHECK["Comparar IBC pagado con IBC requerido"]
-    CHECK --> RESULT["Clasificar: OK, pago de más o pendiente de ajuste"]
-    UNPAID --> RECORD["Registrar en una copia del Excel AZA"]
-    RESULT --> RECORD
-    EXPECT --> RECORD
-    REVIEW --> BOARD["Gestión Humana revisa en el tablero"]
-    DRAFT --> BOARD
-    RECORD --> BOARD
-    BOARD --> APPROVE{"¿Se aprueba el borrador de correo?"}
-    APPROVE -- Sí --> SEND["Enviar correo"]
-    APPROVE -- No --> KEEP["Mantener como borrador para revisión"]
+flowchart TD
+    BASE["Contabilidad deja la Base del mes"] --> EXPECT["IBC requerido por prestador"]
+    MAIL["El prestador envía su planilla"] --> READ{"¿Se puede leer y validar?"}
+    EXPECT --> READ
+    EXPECT -- "No envió al cierre" --> NONE["NO ENVIÓ"]
+    READ -- "No, o el caso es especial" --> REVIEW["REVISIÓN MANUAL<br>Claude ayuda a leer formatos nuevos"]
+    READ -- "Sí" --> VALID{"¿Es del periodo, está pagada y es de la persona?"}
+    VALID -- "No" --> RETURN["OTRO PERIODO o PLANILLA INCORRECTA"]
+    VALID -- "Sí" --> CHECK{"IBC pagado frente al requerido"}
+    CHECK -- "Más de $1.000 por debajo" --> ADJUST["PENDIENTE AJUSTE"]
+    CHECK -- "Cumple" --> OK["OK o PAGO DE MÁS"]
+    ADJUST -- "Planilla de ajuste que completa el IBC" --> DONE["AJUSTADO"]
+    NONE --> DRAFT["Borrador de correo"]
+    RETURN --> DRAFT
+    ADJUST --> DRAFT
+    REVIEW -. "PDF con clave" .-> DRAFT
+    OK -. "Aviso de riesgo ARL" .-> DRAFT
+    DONE -. "Aviso de riesgo ARL" .-> DRAFT
+    DRAFT --> APPROVE{"¿Gestión Humana lo aprueba en Teams?"}
+    APPROVE -- "Sí" --> SEND["Power Automate lo envía"]
+    APPROVE -- "No" --> KEEP["No se envía"]
+
+    classDef marca fill:#16181d,stroke:#11c9ee,color:#f2f3f7
+    classDef bien fill:#e8f7c7,stroke:#5a860a,color:#16181d
+    classDef corregir fill:#fcebe9,stroke:#b3261e,color:#16181d
+    classDef revisar fill:#fef0e1,stroke:#d9620d,color:#16181d
+    class BASE,EXPECT,MAIL,DRAFT,SEND,KEEP marca
+    class OK,DONE bien
+    class RETURN,ADJUST,NONE corregir
+    class REVIEW revisar
 ```
 
-El envío de correos requiere aprobación humana. El diagrama describe el proceso objetivo y no implica que las integraciones pendientes ya estén disponibles.
+Lo que se lee con ayuda de Claude (carril 2) vuelve a pasar por las mismas reglas. Todos los estados se registran en el Excel maestro, la copia diligenciada de la Base y el tablero, según corresponda. Quienes no tuvieron honorarios quedan como SIN HONORARIOS. El cierre espera si hay errores, entregas por procesar o incompletas, o una Base identificada como de otro mes ([detalles](docs/AUTOMATIZACION_O365.md#cierre-del-mes)).
 
 ## Funcionalidades y estado
 
@@ -68,15 +116,16 @@ El envío de correos requiere aprobación humana. El diagrama describe el proces
 | Esquema de datos, reglas y estados de validación | Implementado y probado |
 | Cálculo de días hábiles y festivos de Colombia | Implementado y probado |
 | Lectura de planillas mediante plantillas | SuAporte y Compensar en Python; nuevas plantillas en YAML (`plantillas_operador/`) que Claude propone y TI prueba con `scripts/probar_plantilla.py` |
-| Apertura de PDF con contraseña y orden de claves | Implementado y probado |
+| Apertura de PDF con contraseña y orden de claves | Implementado; el orden de claves tiene pruebas automáticas y falta la prueba con PDF reales en el adaptador de carpeta |
 | Excel maestro y borradores de correo | Funcionan en local |
 | Inspección asistida por Claude (carril 2) | Implementada sin API: paquete con datos personales tapados para el Claude de AZA ([guía](docs/CARRIL2_CLAUDE.md)) |
+| Cierre y cambio de mes en el adaptador de carpeta | Implementado y probado con datos ficticios: NO ENVIÓ, borradores 7.4 y control de entregas de otro mes ([guía](docs/AUTOMATIZACION_O365.md#cierre-del-mes)) |
 | Integración con Office 365 | Adaptador de carpeta implementado; flujos de Power Automate documentados, pendientes de montar en AZA ([guía](docs/AUTOMATIZACION_O365.md)) |
 | Datos del tablero (`tablero_AAAA-MM.json`) y verificador de cifras | Implementado y probado; el adaptador de carpeta lo deja en `Salidas/` |
 | Tablero local Inspector Pila (`visor_AAAA-MM.html`, sin conexión) | Implementado: Dirección, Gestión Humana, Contabilidad y Reglas. Para verlo: `python -m validador.demo_tablero --abrir`. La página de SharePoint sigue pendiente |
 | Aprobación de correos | Se hará en Teams (Flujo 2, por montar); el tablero local sirve para revisar los borradores y no envía; estrategia y paso a paso en [docs/TABLERO.md](docs/TABLERO.md) |
 
-La validación se realiza con reglas deterministas. Los parámetros del proceso, como la tolerancia y el día de corte, se mantienen en `config/reglas.yaml`.
+La validación se realiza con reglas deterministas. Para saber qué valores usó el motor, consulta la vista «Reglas y plantillas» del tablero.
 
 ## Requisitos
 
@@ -115,7 +164,7 @@ pytest -q
 python -m validador.demo
 ```
 
-La demostración usa datos ficticios y crea `demo_salida/` con una liquidación de ejemplo, doce prestadores ficticios y el Excel maestro generado. La carpeta de salida está excluida de Git.
+`validador.demo` usa 14 prestadores ficticios con distintos casos. Crea en `demo_salida/` la Base de ejemplo, el Excel maestro, los datos y el tablero. `validador.demo_tablero` crea tres meses con 68 prestadores ficticios. Git excluye la carpeta de salida.
 
 Para instalar también las dependencias opcionales de lectura de PDF:
 
@@ -125,9 +174,25 @@ pip install -e ".[dev,pdf]"
 
 ## Configuración
 
-Los parámetros de validación se definen en `config/reglas.yaml`. Revísalos antes de adaptar el proceso a otro periodo o procedimiento.
+> **Pendiente:** cambiar `config/reglas.yaml` todavía no afecta los cálculos. La demo y el adaptador usan los valores por defecto de `Reglas`, en `src/validador/esquema.py`. Al cambiar una regla, actualiza ambos archivos y agrega una prueba.
 
 El archivo `.env.example` documenta variables previstas para integraciones todavía no implementadas. No se requieren para ejecutar localmente las pruebas y la demostración. Nunca incluyas credenciales en el código ni compartas el archivo `.env`.
+
+## Identidad visual
+
+El nombre viene de **PILA**, la Planilla Integrada de Liquidación de Aportes. El personaje usa una lupa y lleva una marca de verificación: revisa cada planilla antes de dar un resultado.
+
+| Color | Código | Uso principal |
+|---|---|---|
+| Tinta | `#16181D` | Fondo del logo y del encabezado |
+| Papel | `#F2F3F7` | Fondo claro y texto sobre tinta |
+| Verde | `#7FC200` | «Pila», pestaña activa y habilitados |
+| Cian | `#11C9EE` | Borde del ícono y foco sobre fondo oscuro |
+| Naranja | `#FF7C1A` | Gorro del personaje |
+
+- **Logo:** [`docs/imagenes/inspector_pila.png`](docs/imagenes/inspector_pila.png). Incluye su fondo tinta, así que se ve bien en modo claro y oscuro. No cambies sus colores ni sus proporciones.
+- **Estados:** usan tonos propios en los gráficos (por ejemplo, el naranja de revisión es `#F08A24`), elegidos para distinguirse con daltonismo. El color nunca es la única señal: siempre hay también texto, y los estados llevan un ícono.
+- **En el tablero:** los colores están al inicio de [`visor.html`](src/validador/salidas/recursos/visor.html), y la versión recortada del logo y el ícono están en la misma carpeta.
 
 ## Estructura del proyecto
 
@@ -140,10 +205,14 @@ src/validador/
   conciliacion.py     Estado mensual, bitácora y corte
   lectura/            Lectura por plantillas, claves de PDF e inspección
   adaptadores/        Adaptadores locales y previstos para Office 365
-  salidas/            Excel maestro, borradores de correo, datos del tablero y verificador de cifras
-config/               Parámetros del proceso
+  salidas/            Excel maestro, borradores, tablero y verificador de cifras
+    recursos/         Pantalla del tablero, logo e ícono
+  demo.py             Demo con un caso de cada tipo
+  demo_tablero.py     Demo del tablero con tres meses
+config/               Parámetros del proceso (todavía no se aplican)
 plantillas_operador/  Guía para agregar plantillas de operadores
-docs/                 Instalación, pruebas, operación y soporte
+docs/                 Guías de instalación, pruebas, operación y tablero
+  imagenes/           Logo y capturas con datos ficticios
 tests/                Pruebas automáticas con datos ficticios
 ```
 
@@ -153,7 +222,9 @@ tests/                Pruebas automáticas con datos ficticios
 - `datos_reales/`, los archivos PDF y `.env` están excluidos de Git.
 - Usa exclusivamente datos ficticios de `validador.demo` y `tests/fixtures` para desarrollar y probar.
 - La Base para SS original no se sobrescribe: el proceso genera una copia diligenciada.
-- Los correos son borradores y requieren aprobación humana; el sistema no los envía automáticamente.
+- El tablero generado con datos reales incluye nombres, cédulas, correos y honorarios. No lo publiques y limita el acceso a `Salidas/`.
+- Las capturas de la documentación deben usar solo datos de las demos.
+- Los correos son borradores. Power Automate solo los enviará después de la aprobación humana.
 
 ## Contribuir
 
