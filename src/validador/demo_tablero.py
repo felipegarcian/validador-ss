@@ -80,7 +80,9 @@ def construir_mes(periodo: str, casos: dict[int, str], hoy: date) -> Mes:
             numero_planilla=str(70_000_000 + i), origen_lectura="ia" if i % 16 == 0 else "plantilla")
         mes.recibir(soporte, recibido, exp.nombre)
         if caso == "ajustado":
-            resto = soporte.model_copy(update=dict.fromkeys(("ibc_pension", "ibc_salud", "ibc_riesgos"), 150_000))
+            resto = soporte.model_copy(update={  # otra planilla, con su propio número
+                "ibc_pension": 150_000, "ibc_salud": 150_000, "ibc_riesgos": 150_000,
+                "numero_planilla": str(71_000_000 + i)})
             mes.recibir(resto, date(anio, numero, 5), exp.nombre, es_ajuste=True)
     if hoy > mes.fecha_limite:
         mes.cerrar_corte(mes.fecha_limite)

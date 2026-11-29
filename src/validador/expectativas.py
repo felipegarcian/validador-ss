@@ -90,6 +90,17 @@ def cargar_base(ruta: str | Path, columnas: dict[str, list[str]] | None = None) 
     return resultado
 
 
+def totales_de_base(ruta: str | Path) -> dict[str, int]:
+    """Filas con cédula y suma de honorarios leídas directo de la hoja, para cuadrar con el registro.
+
+    `cargar_base` deja una persona por cédula; si una cédula se repite, estos totales no coinciden.
+    """
+    hoja = load_workbook(ruta, data_only=True).worksheets[0]
+    fila_enc, pos = ubicar_columnas(hoja)
+    filas = [f for f in hoja.iter_rows(min_row=fila_enc + 1, values_only=True) if f[pos["cedula"]] not in (None, "")]
+    return {"filas": len(filas), "honorarios": sum(int(round(float(f[pos["base_rtte"]] or 0))) for f in filas)}
+
+
 def periodo_de_base(ruta: str | Path) -> str | None:
     """AAAA-MM según el encabezado BASE RTTE ("BASE RTTE OCTUBRE 2026"); None si no trae mes y año."""
     hoja = load_workbook(ruta, data_only=True).worksheets[0]

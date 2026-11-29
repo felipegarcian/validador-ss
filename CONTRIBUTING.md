@@ -73,12 +73,12 @@ Las comprobaciones de CI deben pasar antes de integrar el cambio. No incluyas da
 
 ## Versiones y registro de cambios
 
-El proyecto usa [Semantic Versioning 2.0.0](https://semver.org/). La versión vigente se define en `pyproject.toml`.
+El proyecto usa [Semantic Versioning 2.0.0](https://semver.org/). La versión vigente se define en `pyproject.toml` y se repite en `src/validador/__init__.py`, de donde la toma el registro de auditoría; una prueba comprueba que coincidan.
 
 - Mientras la versión sea `0.y.z`, el proyecto se considera inestable; los cambios incompatibles pueden incrementar `y`.
 - Una vez en `1.0.0`, incrementa `MAJOR` para cambios incompatibles, `MINOR` para funcionalidad compatible y `PATCH` para correcciones compatibles.
 - Registra cambios destinados a usuarios en la sección `Unreleased` de `CHANGELOG.md`, organizados según [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/): `Added`, `Changed`, `Deprecated`, `Removed`, `Fixed` y `Security`.
-- Al publicar una versión, mueve los elementos correspondientes desde `Unreleased`, agrega la fecha en formato `AAAA-MM-DD`, actualiza la versión de `pyproject.toml` y crea una etiqueta Git `vX.Y.Z`.
+- Al publicar una versión, mueve los elementos correspondientes desde `Unreleased`, agrega la fecha en formato `AAAA-MM-DD`, actualiza la versión en `pyproject.toml` y `src/validador/__init__.py` y crea una etiqueta Git `vX.Y.Z`.
 - No agregues entradas al changelog por cambios internos que no afecten a usuarios.
 
 Los cambios en las reglas de validación deben documentar su impacto y contar con pruebas antes de publicarse.

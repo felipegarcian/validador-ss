@@ -20,20 +20,24 @@
 | I-01 | La persona no está en la Base del mes | Agregar línea al final de la Base (procedimiento 4.4) o verificar el remitente |
 | R-01 | Tipo de cotizante distinto de 59 | La analista revisa; puede ser válido según la tabla de parámetros |
 | R-02 | Prestador Especial | La analista confirma el estado calculado (regla del SMMLV) |
-| S-01 | Sin acceso al buzón, a SharePoint o a la ruta P:\ | TI revisa permisos y credencial |
-| S-02 | Excel maestro bloqueado | Cerrar el archivo; el sistema reintenta |
+| R-03 | No se sabe si la planilla es un ajuste o una que ya se contó. No se suma ni habilita el pago | La analista compara los PDF ([cómo encontrarlos](AUDITORIA.md#planillas-reenviadas)) y documenta su decisión. El motor mantiene R-03 aunque lleguen más planillas. Si fue un error de lectura, TI lo corrige y se vuelve a procesar |
+| S-01 | Sin acceso al buzón, a SharePoint o a la carpeta compartida | TI revisa permisos y credencial |
+| S-02 | Un archivo de `Salidas/` está abierto o bloqueado | Cerrarlo; se reintenta en la siguiente ejecución. El registro de auditoría sigue, pero el cierre no se sella hasta que se resuelva |
+| A-01 | No se pudo completar el registro de auditoría | Revisar el detalle en `salud.json`. Lo ya anotado se conserva |
+| A-02 | Cambió o falta la bitácora, una evidencia o un cierre | No borrar nada. Avisar al responsable del control y seguir [estos pasos](AUDITORIA.md#cómo-comprobar-que-nada-cambió) |
 
 ## Qué vigila TI
 
 - Resumen diario: última ejecución, soportes procesados, casos en revisión, errores.
 - Cierre del mes: `cierre`, `sin_asignar` y `en_espera` en `salud.json` ([qué hacer](AUTOMATIZACION_O365.md#cierre-del-mes)).
-- Alertas: cierre aplazado; más de un día sin ejecución; falla de permisos; más de 10 casos en revisión.
+- Registro de auditoría: `auditoria.estado` debe decir «al día» ([guía](AUDITORIA.md)).
+- Alertas: A-01 o A-02; cierre aplazado; más de un día sin ejecución; falla de permisos; más de 10 casos en revisión.
 - Vencimiento de la credencial de la aplicación.
 
 ## Cómo pedir ayuda a Claude sin exponer datos
 
 Compartir el código de error y el texto del motivo. No compartir el PDF ni la fila del
-prestador, salvo que AZA lo haya aprobado para su plan de Claude.
+prestador, salvo que la empresa lo haya aprobado para su plan de Claude.
 
 ## Agregar un operador nuevo
 

@@ -8,7 +8,7 @@ from . import calendario
 from .esquema import Estado, Expectativa, Reglas, Resultado, Soporte
 from .lectura import plantillas
 from .lectura.claves import cedula_en_texto, identificar
-from .reglas import evaluar
+from .reglas import comparar_planillas, evaluar
 
 
 @dataclass
@@ -19,6 +19,8 @@ class Mes:
     validar_documento: bool = True  # False solo con Bases anonimizadas (cédulas de prueba)
     estados: dict[str, Resultado] = field(default_factory=dict)
     soportes: dict[str, list[Soporte]] = field(default_factory=dict)
+    # Planillas cuyo IBC forma parte del estado actual: ninguna se suma dos veces.
+    contadas: dict[str, list[Soporte]] = field(default_factory=dict)
     recibidos: dict[str, date] = field(default_factory=dict)
     bitacora: list[dict] = field(default_factory=list)
     # Soportes que no se pudieron asignar a nadie de la Base: van a revisión manual con correo al remitente.
@@ -116,6 +118,11 @@ class Mes:
         # Procedimiento 4.2: el nombre de quien envía el correo se cruza con la Base.
         return identificar(remitente, self.expectativas) or identificar(soporte.nombre or "", self.expectativas)
 
+    def _conservar(self, cedula: str, previo: Resultado, motivo: str, recibido: date | None) -> Resultado:
+        """Anota una entrega que no cambia el estado. Devuelve una copia con el motivo, para el registro."""
+        self._anotar(cedula, "LECTURA", f"{motivo} Se conserva el estado {previo.estado.value}.", recibido)
+        return previo.model_copy(update={"motivo": motivo})
+
     def recibir(self, soporte: Soporte, recibido: date | None = None, remitente: str = "",
                 es_ajuste: bool = False) -> tuple[str | None, Resultado]:
         cedula = self._quien(soporte, remitente)
@@ -132,12 +139,31 @@ class Mes:
             # La planilla de otro mes (por ejemplo, la siguiente, anticipada) no anula la de este.
             self._anotar(cedula, "LECTURA", f"{resultado.motivo} Se conserva el estado {previo.estado.value}.", recibido)
             return cedula, resultado
+        if esperado and previo and previo.codigo_error == "R-03":
+            # Ya hay una duda sobre qué planillas contar: otra entrega no la resuelve.
+            return cedula, self._conservar(cedula, previo, "El caso sigue en revisión (R-03); esta entrega no lo "
+                                                           "cambia y la analista debe revisarla.", recibido)
+        contadas = self.contadas.get(cedula or "", [])
+        if (previo and previo.estado in (Estado.PENDIENTE_AJUSTE, Estado.AJUSTADO)
+                and resultado.ibc_pagado is not None):
+            parecidas = {comparar_planillas(soporte, c) for c in contadas}
+            if "repetida" in parecidas:
+                return cedula, self._conservar(cedula, previo, "Planilla repetida: ya se tuvo en cuenta y no se "
+                                                               "suma otra vez.", recibido)
+            if "dudosa" in parecidas:
+                ibc_previo = 0
+                resultado = resultado.model_copy(update={
+                    "estado": Estado.REVISION_MANUAL, "codigo_error": "R-03", "ibc_pagado": None, "diferencia": None,
+                    "motivo": "No se sabe si es una planilla de ajuste o una que ya se tuvo en cuenta; no se sumó. "
+                              "La analista compara las planillas."})
         if esperado is not None:
+            self.contadas[esperado.cedula] = ([] if resultado.ibc_pagado is None
+                                              else (contadas if ibc_previo else []) + [soporte])
             self.estados[esperado.cedula] = resultado
             self.soportes.setdefault(esperado.cedula, []).append(soporte)
             if recibido:
                 self.recibidos.setdefault(esperado.cedula, recibido)
-        tipo = "Ajuste. " if (es_ajuste or ibc_previo) else ""
+        tipo = "Ajuste. " if (es_ajuste or ibc_previo) and resultado.codigo_error != "R-03" else ""
         self._anotar(cedula, resultado.estado.value,
                      f"{tipo}{resultado.motivo} Lectura: {soporte.origen_lectura} ({soporte.operador}).", recibido)
         return (esperado.cedula if esperado else None), resultado

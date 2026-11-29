@@ -1,8 +1,8 @@
-# Carril 2 con el Claude que AZA ya tiene
+# Carril 2 con el Claude que la empresa ya tiene
 
 Cuando llega una planilla de un formato que ninguna plantilla conoce, el sistema no se
 detiene ni adivina: prepara un paquete para que Claude la lea. No se necesita API ni
-contrato nuevo; se usa el plan de Claude que AZA ya tiene.
+contrato nuevo; se usa el plan de Claude que la empresa ya tiene.
 
 ## Configuración, una sola vez (10 minutos)
 
@@ -13,7 +13,7 @@ contrato nuevo; se usa el plan de Claude que AZA ya tiene.
 4. Comparte el proyecto con la analista de Gestión Humana y con TI.
 
 ```
-Eres el asistente de lectura del Validador de seguridad social de AZA.
+Eres el asistente de lectura del Validador de seguridad social de la empresa.
 Vas a recibir el texto de planillas PILA con los datos personales tapados ([CEDULA],
 [NOMBRE], [CORREO]...). Tu trabajo es transcribir campos, no decidir.
 - Responde siempre y solo con un bloque ```json con las claves que pide el mensaje.
@@ -25,7 +25,7 @@ Vas a recibir el texto de planillas PILA con los datos personales tapados ([CEDU
   cada expresión regular devuelva el valor confirmado.
 ```
 
-Antes de empezar, confirma con TI que el plan de Claude de AZA es de empresa (Team o
+Antes de empezar, confirma con TI que la empresa usa un plan de Claude para organizaciones (Team o
 Enterprise) y que su configuración de datos es la que la empresa aprobó.
 
 ## Lo que hace la analista: cuatro pasos
@@ -49,7 +49,7 @@ En el siguiente ciclo, unos minutos después, el sistema:
 
 - **Se tapan los datos personales antes de copiar:** cédula, nombre, correo, teléfono y
   dirección. Claude ve valores, fechas y el formato, nada más.
-- **El documento se verifica en el equipo de AZA:** el sistema comprueba que la cédula
+- **El documento se verifica en el equipo de la empresa:** el sistema comprueba que la cédula
   esperada esté en el PDF original; Claude nunca la ve.
 - **Claude no decide:** solo transcribe. El estado, el IBC requerido y el correo los calcula
   el sistema con reglas fijas.

@@ -1,6 +1,6 @@
 """Demo de punta a punta con datos ficticios:  python -m validador.demo [carpeta]
 
-Genera una Base con el formato real de AZA y planillas ficticias con la estructura de
+Genera una Base con el formato de la empresa y planillas ficticias con la estructura de
 SuAporte (el operador más común en los insumos), con casos sembrados de cada estado.
 Ningún nombre, cédula ni valor corresponde a una persona real.
 """
@@ -15,7 +15,7 @@ from openpyxl import Workbook
 
 from .conciliacion import Mes
 from .expectativas import cargar_base
-from .salidas import archivos_aza, correos, excel_maestro, tablero, visor
+from .salidas import archivos_empresa, correos, excel_maestro, tablero, visor
 
 PERIODO = "2026-10"
 MESES_TXT = {"2026-09": "septiembre de 2026", "2026-10": "octubre de 2026", "2026-11": "noviembre de 2026"}
@@ -56,7 +56,7 @@ Página 1 de 1
 
 
 def generar(raiz: Path, n: int = 14) -> Path:
-    """Base ficticia con el formato de AZA y un buzón de correos con casos sembrados."""
+    """Base ficticia con el formato de la empresa y un buzón de correos con casos sembrados."""
     (raiz / "buzon").mkdir(parents=True, exist_ok=True)
     libro = Workbook()
     hoja = libro.active
@@ -120,8 +120,8 @@ def correr(raiz: Path) -> Mes:
     mes.cerrar_corte(mes.fecha_limite)
     salida = raiz / periodo
     excel_maestro.escribir(mes, salida / f"Control_SS_{periodo}.xlsx")
-    archivos_aza.escribir_base(archivo, mes, salida / f"Base para SS {periodo} (diligenciada).xlsx")
-    archivos_aza.escribir_formato_ajuste(mes, salida / f"Formato Ajuste Seguridad social {periodo}.xlsx")
+    archivos_empresa.escribir_base(archivo, mes, salida / f"Base para SS {periodo} (diligenciada).xlsx")
+    archivos_empresa.escribir_formato_ajuste(mes, salida / f"Formato Ajuste Seguridad social {periodo}.xlsx")
     visor.escribir(tablero.escribir(mes, salida / f"tablero_{periodo}.json"))
     return mes
 

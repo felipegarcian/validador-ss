@@ -1,7 +1,7 @@
 """Control del mes (Anexo A.2 del procedimiento): una fila por prestador, más Bitácora,
 Correos (borradores para aprobar) y Contabilidad. Se regenera completo desde el estado.
 
-En Office 365 la escritura pasa por la API de Excel de Microsoft Graph o por la ruta P:\\.
+En Office 365 la escritura pasa por la API de Excel de Microsoft Graph o por la carpeta compartida.
 """
 from __future__ import annotations
 

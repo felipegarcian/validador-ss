@@ -1,8 +1,12 @@
-# Instalación en la infraestructura de AZA
+# Instalación en la infraestructura de la empresa
 
 Estado: plan. La conexión a Office 365 todavía no está programada; este documento define
 qué necesita TI y en qué orden. Los pasos de permisos deben verificarse contra la
 documentación vigente de Microsoft antes de ejecutarlos.
+
+Antes de empezar, revisa el [stack tecnológico mínimo](STACK_MINIMO.md). La v1 usa el adaptador de
+carpeta y Power Automate ([AUTOMATIZACION_O365.md](AUTOMATIZACION_O365.md)). **Esa opción no necesita
+registrar una aplicación:** los pasos 3 a 5 de esta guía son para una conexión futura con Microsoft Graph.
 
 ## Quién se necesita
 
@@ -64,10 +68,10 @@ roles y paso a paso en [TABLERO.md](TABLERO.md).
 
 ## Carril 2: Claude
 
-Funciona sin API con el plan de Claude que AZA ya tiene: el motor arma un paquete con los
+Funciona sin API con el plan de Claude que la empresa ya tiene: el motor arma un paquete con los
 datos personales tapados y la analista lo pega en el proyecto de Claude
 ([CARRIL2_CLAUDE.md](CARRIL2_CLAUDE.md)). La variante con API (`CLAUDE_HABILITADO=1` y
-`ANTHROPIC_API_KEY`) sigue apagada por defecto y requiere aprobación de AZA.
+`ANTHROPIC_API_KEY`) sigue apagada por defecto y requiere aprobación de la empresa.
 Los usos de Claude en el tablero (resumen del mes y explicación de casos, sin datos personales)
 se describen en [TABLERO.md](TABLERO.md), sección 5.
 
@@ -82,3 +86,5 @@ Acceso a otros buzones, permisos sobre todo SharePoint, ni cuentas personales.
 - [ ] `.env` no está en el repositorio ni en carpetas compartidas.
 - [ ] La credencial tiene fecha de vencimiento anotada en el calendario de TI.
 - [ ] La demo corre de punta a punta en el equipo de destino.
+- [ ] `python -m validador.demo_auditoria` termina sin cambios detectados.
+- [ ] Los permisos de `Auditoria/` son los de [AUDITORIA.md](AUDITORIA.md#permisos-y-conservación).

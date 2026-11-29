@@ -13,21 +13,22 @@
   <a href="https://github.com/felipegarcian/validador-ss/actions/workflows/pruebas.yml"><img src="https://github.com/felipegarcian/validador-ss/actions/workflows/pruebas.yml/badge.svg?branch=main" alt="Estado de las pruebas en main"></a>
 </p>
 
-Inspector Pila compara las planillas de seguridad social con la Base mensual. Genera un Excel maestro auditable, los archivos de AZA diligenciados, un tablero y borradores de correo para revisión. Hace parte del reto **Validación de soportes de pago de seguridad social** de **Inteligencia artificial**, desarrollado para AZA Gestión del Riesgo.
+Inspector Pila compara las planillas de seguridad social con la Base mensual. Genera un Excel maestro, los archivos de la empresa diligenciados, un tablero, un registro de auditoría y borradores de correo para revisión. Hace parte del reto **Validación de soportes de pago de seguridad social** de **Inteligencia artificial**.
 
 - **Las reglas deciden.** El código determinista calcula los estados y las cifras. Claude solo ayuda a leer formatos nuevos; las mismas reglas validan lo que lee.
 - **Las personas aprueban.** El motor y el tablero no envían correos: solo preparan borradores.
-- **Cada resultado se puede revisar.** Queda con su motivo y su registro en la bitácora. La Base original no se modifica.
+- **Todo queda registrado.** En cada ejecución del adaptador de carpeta se guardan los cambios y las evidencias, con enlaces para abrirlas. La Base original no se modifica.
 
-> **Estado del proyecto:** el motor, los borradores, el tablero local y el cierre de mes funcionan con datos ficticios. La lectura con Claude (carril 2) funciona sin API, copiando y pegando con una guía. Falta probar con PDF reales y Power Automate, montar los flujos en el tenant de AZA y crear la página de SharePoint.
+> **Estado del proyecto (v1.0.0):** el motor, los borradores, el tablero local, el cierre de mes y el registro de auditoría funcionan con datos ficticios. La lectura con Claude (carril 2) funciona sin API, copiando y pegando con una guía. Falta probar con PDF reales y Power Automate, montar los flujos en el tenant de la empresa y crear la página de SharePoint.
 
 ## Tabla de contenido
 
 - [El tablero](#el-tablero)
+- [Registro de auditoría](#registro-de-auditoría)
 - [Equipo](#equipo)
 - [Flujo general](#flujo-general)
 - [Funcionalidades y estado](#funcionalidades-y-estado)
-- [Requisitos](#requisitos)
+- [Requisitos y stack mínimo](#requisitos-y-stack-mínimo)
 - [Instalación y uso](#instalación-y-uso)
 - [Configuración](#configuración)
 - [Identidad visual](#identidad-visual)
@@ -58,6 +59,22 @@ python -m validador.demo_tablero --abrir
 
 > El tablero no envía correos ni guarda las ediciones. Con datos reales incluye datos personales y **sus pestañas no son permisos**: quien abre el archivo ve todo. Más detalles en [docs/TABLERO.md](docs/TABLERO.md).
 
+## Registro de auditoría
+
+El registro se actualiza **durante todo el mes**, no solo al cierre. `Registro_auditoria_AAAA-MM.xlsx` permite buscar por persona, fecha o archivo y abrir la evidencia:
+
+| Durante el mes | Al cierre | Para comprobarlo |
+|---|---|---|
+| Se anotan las entregas, los cambios de estado, los correos, los cambios de la Base y los errores, con una copia de cada evidencia | Se sella una versión con 12 controles y el acta para firmar. Si algo cambia, se crea otra | Un comando detecta cambios en la bitácora, las evidencias o los cierres |
+
+Para verlo con datos ficticios, después de la instalación:
+
+```bash
+python -m validador.demo_auditoria
+```
+
+> Facilita la auditoría contable y la revisión de cuentas claras, pero **no las certifica**: lo hacen las personas que revisan y firman. Las huellas detectan cambios, pero no los impiden. También hacen falta permisos, retención y guardar aparte el acta firmada. Guía completa en [docs/AUDITORIA.md](docs/AUDITORIA.md).
+
 ## Equipo
 
 - **Equipo:** E-8ZN8 HTTPS 200 SOLUTIONS
@@ -72,7 +89,7 @@ python -m validador.demo_tablero --abrir
 
 ## Flujo general
 
-El diagrama resume el proceso previsto. El motor, los borradores y el tablero local ya funcionan con datos ficticios. Los flujos de Power Automate, incluidos la recepción, la aprobación y el envío de correos, están documentados y faltan por montar en AZA.
+El diagrama resume el proceso previsto. El motor, los borradores y el tablero local ya funcionan con datos ficticios. Los flujos de Power Automate, incluidos la recepción, la aprobación y el envío de correos, están documentados y faltan por montar en la empresa.
 
 ```mermaid
 flowchart TD
@@ -118,16 +135,33 @@ Lo que se lee con ayuda de Claude (carril 2) vuelve a pasar por las mismas regla
 | Lectura de planillas mediante plantillas | SuAporte y Compensar en Python; nuevas plantillas en YAML (`plantillas_operador/`) que Claude propone y TI prueba con `scripts/probar_plantilla.py` |
 | Apertura de PDF con contraseña y orden de claves | Implementado; el orden de claves tiene pruebas automáticas y falta la prueba con PDF reales en el adaptador de carpeta |
 | Excel maestro y borradores de correo | Funcionan en local |
-| Inspección asistida por Claude (carril 2) | Implementada sin API: paquete con datos personales tapados para el Claude de AZA ([guía](docs/CARRIL2_CLAUDE.md)) |
+| Inspección asistida por Claude (carril 2) | Implementada sin API: paquete con datos personales tapados para el Claude de la empresa ([guía](docs/CARRIL2_CLAUDE.md)) |
 | Cierre y cambio de mes en el adaptador de carpeta | Implementado y probado con datos ficticios: NO ENVIÓ, borradores 7.4 y control de entregas de otro mes ([guía](docs/AUTOMATIZACION_O365.md#cierre-del-mes)) |
-| Integración con Office 365 | Adaptador de carpeta implementado; flujos de Power Automate documentados, pendientes de montar en AZA ([guía](docs/AUTOMATIZACION_O365.md)) |
+| Registro de auditoría, controles y cierres sellados | Implementado y probado con datos ficticios en el adaptador de carpeta ([guía](docs/AUDITORIA.md)). Falta registrar las aprobaciones con el Flujo 2 y revisar los archivos en Excel |
+| Planillas reenviadas | Implementado y probado con datos ficticios: una repetida no se suma y las dudas pasan a revisión manual (R-03) ([detalles](docs/AUDITORIA.md#planillas-reenviadas)). Falta comprobar con PDF reales que cada ajuste trae su propio número |
+| Integración con Office 365 | Adaptador de carpeta implementado; flujos de Power Automate documentados, pendientes de montar en la empresa ([guía](docs/AUTOMATIZACION_O365.md)) |
 | Datos del tablero (`tablero_AAAA-MM.json`) y verificador de cifras | Implementado y probado; el adaptador de carpeta lo deja en `Salidas/` |
 | Tablero local Inspector Pila (`visor_AAAA-MM.html`, sin conexión) | Implementado: Dirección, Gestión Humana, Contabilidad y Reglas. Para verlo: `python -m validador.demo_tablero --abrir`. La página de SharePoint sigue pendiente |
 | Aprobación de correos | Se hará en Teams (Flujo 2, por montar); el tablero local sirve para revisar los borradores y no envía; estrategia y paso a paso en [docs/TABLERO.md](docs/TABLERO.md) |
 
 La validación se realiza con reglas deterministas. Para saber qué valores usó el motor, consulta la vista «Reglas y plantillas» del tablero.
 
-## Requisitos
+## Requisitos y stack mínimo
+
+Para **implementarlo en una empresa** se necesita, como mínimo:
+
+| Componente | Mínimo |
+|---|---|
+| Correo y archivos | Microsoft 365 con Exchange Online (buzón compartido), SharePoint Online y OneDrive |
+| Automatización | Power Automate con conectores estándar, y Aprobaciones en Teams o por correo |
+| Accesos | Microsoft Entra ID, con cuentas individuales y grupos por rol |
+| Motor | Un equipo Windows con Python 3.10 o superior y OneDrive sincronizado |
+| Consulta | Excel u otro programa compatible con `.xlsx`, y un navegador actualizado |
+| Proceso | Base mensual compatible, planillas PDF con texto, reglas revisadas y responsables definidos |
+
+El diseño no usa conectores prémium, servidor de base de datos, Azure ni la API de Claude. Las licencias, los formatos y la lista para decidir si se puede implementar están en [docs/STACK_MINIMO.md](docs/STACK_MINIMO.md).
+
+Para **probarlo en tu equipo**:
 
 - Python 3.10 o superior
 - `pip`
@@ -203,15 +237,17 @@ src/validador/
   calendario.py       Días hábiles y festivos de Colombia
   expectativas.py     Carga de la liquidación del mes
   conciliacion.py     Estado mensual, bitácora y corte
+  auditoria.py        Registro continuo, evidencias, controles y cierres sellados
   lectura/            Lectura por plantillas, claves de PDF e inspección
   adaptadores/        Adaptadores locales y previstos para Office 365
-  salidas/            Excel maestro, borradores, tablero y verificador de cifras
+  salidas/            Excel maestro y de auditoría, borradores, tablero y verificador de cifras
     recursos/         Pantalla del tablero, logo e ícono
   demo.py             Demo con un caso de cada tipo
   demo_tablero.py     Demo del tablero con tres meses
+  demo_auditoria.py   Demo del registro de auditoría y sus cierres
 config/               Parámetros del proceso (todavía no se aplican)
 plantillas_operador/  Guía para agregar plantillas de operadores
-docs/                 Guías de instalación, pruebas, operación y tablero
+docs/                 Guías de stack, instalación, auditoría, pruebas, operación y tablero
   imagenes/           Logo y capturas con datos ficticios
 tests/                Pruebas automáticas con datos ficticios
 ```
@@ -223,6 +259,8 @@ tests/                Pruebas automáticas con datos ficticios
 - Usa exclusivamente datos ficticios de `validador.demo` y `tests/fixtures` para desarrollar y probar.
 - La Base para SS original no se sobrescribe: el proceso genera una copia diligenciada.
 - El tablero generado con datos reales incluye nombres, cédulas, correos y honorarios. No lo publiques y limita el acceso a `Salidas/`.
+- `Auditoria/` guarda copias de las planillas y otros datos personales. Necesita sus propios permisos ([guía](docs/AUDITORIA.md#permisos-y-conservación)).
+- El repositorio no debe incluir el nombre ni otros datos que identifiquen a la empresa donde se implementa.
 - Las capturas de la documentación deben usar solo datos de las demos.
 - Los correos son borradores. Power Automate solo los enviará después de la aprobación humana.
 
@@ -232,7 +270,7 @@ Lee la [guía de contribución](CONTRIBUTING.md) antes de proponer cambios. En r
 
 ## Versiones y cambios
 
-El proyecto sigue [Semantic Versioning 2.0.0](https://semver.org/): la versión se mantiene en `pyproject.toml` y los cambios publicados se documentan en [CHANGELOG.md](CHANGELOG.md), siguiendo [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Los mensajes de commit siguen [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). La guía de contribución detalla cómo aplicar esta política, incluido el estado previo a la versión 1.0.0.
+El proyecto sigue [Semantic Versioning 2.0.0](https://semver.org/): la versión se mantiene en `pyproject.toml` y `src/validador/__init__.py`, y los cambios publicados se documentan en [CHANGELOG.md](CHANGELOG.md), siguiendo [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/). Los mensajes de commit siguen [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/). La guía de contribución detalla cómo aplicar esta política, incluido el estado previo a la versión 1.0.0.
 
 ## Licencia
 
@@ -240,10 +278,12 @@ Este proyecto se distribuye bajo la licencia [MIT](LICENSE).
 
 ## Documentación
 
-- [Instalación en la infraestructura de AZA](docs/INSTALACION.md)
+- [Stack tecnológico mínimo](docs/STACK_MINIMO.md)
+- [Registro de auditoría](docs/AUDITORIA.md)
+- [Instalación en la infraestructura de la empresa](docs/INSTALACION.md)
 - [Plan de pruebas](docs/PRUEBAS.md)
 - [Operación y soporte](docs/OPERACION.md)
-- [Carril 2 con el Claude de AZA](docs/CARRIL2_CLAUDE.md)
+- [Carril 2 con el Claude de la empresa](docs/CARRIL2_CLAUDE.md)
 - [Disparadores automáticos con Power Automate](docs/AUTOMATIZACION_O365.md)
 - [Guía para plantillas de operadores](plantillas_operador/README.md)
 - [Tablero y Claude: estrategia e implementación](docs/TABLERO.md)

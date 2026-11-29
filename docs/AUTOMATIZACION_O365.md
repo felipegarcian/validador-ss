@@ -5,15 +5,17 @@ dar permisos de Graph al motor. Power Automate, que viene con Office 365 en los 
 empresariales, mueve los correos y los archivos; el motor solo lee y escribe una carpeta.
 
 > PREGUNTAR a TI: que el plan de Office 365 incluya Power Automate con los conectores
-> estándar de Outlook, SharePoint y Aprobaciones, y quién crea el buzón compartido.
+> estándar de Outlook, SharePoint y Aprobaciones, y quién crea el buzón compartido. Todos los
+> requisitos están en [STACK_MINIMO.md](STACK_MINIMO.md).
 
 ## Lo que crea TI (complejidad baja)
 
 1. **Buzón compartido** `seguridadsocial@<dominio>`, con acceso para la analista. A partir de
    ese mes los prestadores envían ahí.
 2. **Biblioteca de SharePoint** «Seguridad Social» con las carpetas `01_Entrada`,
-   `02_Procesados`, `03_Por_revisar`, `Correos/pendientes`, `Correos/enviados` y `Salidas`.
-   El motor las crea solo si no existen.
+   `02_Procesados`, `03_Por_revisar`, `Correos/pendientes`, `Correos/enviados`,
+   `Correos/rechazados`, `Correos/aprobaciones`, `Salidas` y `Auditoria`. El motor las crea solo si
+   no existen. `Auditoria` necesita permisos propios ([AUDITORIA.md](AUDITORIA.md#permisos-y-conservación)).
 3. **Sincronizar** esa biblioteca con OneDrive en el equipo donde corre el motor.
 
 ## Flujo 1 · Recibir planillas
@@ -35,18 +37,39 @@ prestadores.
 |---|---|---|
 | Disparador | *Cuando se crea un archivo* (SharePoint) | Carpeta `Correos/pendientes` |
 | 1 | *Obtener contenido del archivo* y *Analizar JSON* | Claves: `para`, `asunto`, `cuerpo`, `causal` |
-| 2 | *Iniciar y esperar una aprobación* | Tipo: Aprobar o rechazar · Asignado a: la analista · Detalles: el cuerpo del correo. Llega a Teams y Outlook. |
-| 3 | Si la respuesta es «Aprobar»: *Enviar un correo desde un buzón compartido (V2)* | Desde: el compartido · Para, Asunto y Cuerpo del JSON |
-| 4 | *Mover archivo* | A `Correos/enviados` (si se rechaza, a `Correos/rechazados`) |
+| 2 | *Iniciar y esperar una aprobación* | Tipo: Aprobar o rechazar, el primero en responder · Asignado a: la analista · Detalles: el cuerpo del correo. Llega a Teams y Outlook. |
+| 3 | *Condición*: la respuesta es «Aprobar» | Los pasos siguientes van en cada rama |
+| 4 | En las dos ramas: *Redactar* y *Crear archivo* (SharePoint) | Guarda quién decidió en `Correos/aprobaciones`, **con el mismo nombre del borrador** (formato abajo). Si falla, el flujo se detiene y no envía |
+| 5 | Solo si se aprobó: *Enviar un correo desde un buzón compartido (V2)* | Desde: el compartido · Para, Asunto y Cuerpo del JSON. Si falla, no se mueve el borrador |
+| 6 | *Mover archivo* | A `Correos/enviados` si se aprobó o a `Correos/rechazados` si se rechazó |
 
 Así ningún correo sale sin aprobación y no hay que construir un tablero para aprobar.
+
+En *Redactar*, usa este formato y reemplaza los textos entre `< >` con el contenido dinámico de la
+aprobación. No armes el JSON uniendo textos: un comentario con comillas lo dañaría. `decision` es
+un texto fijo en cada rama: `Aprobado` o `Rechazado`.
+
+```json
+{
+  "decision": "Aprobado",
+  "responsable": "<nombre y correo de quien respondió>",
+  "fecha": "<fecha de la respuesta>",
+  "comentarios": "<comentarios>"
+}
+```
+
+Si el diseñador agrega un *Aplicar a cada uno* para las respuestas, deja dentro solo los pasos que
+crean el archivo. El envío va después, una sola vez. Sin este archivo, el control de aprobaciones
+del [registro de auditoría](AUDITORIA.md) queda en REVISAR.
 
 ## Flujo 3 · Avisos de salud (opcional, recomendado)
 
 - Disparador: *Periódico*, cada día a las 7:00.
 - Leer `salud.json`. Publicar en un canal de Teams: procesadas, por revisar, leídas por IA,
-  habilitados, sin asignar, en espera, cierre y errores.
+  habilitados, sin asignar, en espera, cierre, errores y `auditoria.estado`.
 - Si `cierre` empieza por «aplazado», publicar el motivo: los correos 7.4 esperan a que se resuelva.
+- Si hay un error A-01 o A-02, avisar de inmediato a TI y al responsable del control
+  ([qué hacer](AUDITORIA.md#cómo-comprobar-que-nada-cambió)).
 - Si la hora de `ejecucion` tiene más de 2 horas, publicar **«El motor no ha corrido»**.
 
 ## Flujo 4 · Publicar el tablero (siguiente paso)
@@ -58,6 +81,12 @@ listas «Casos SS» e «Indicadores SS» para la página del tablero. Pasos y pe
 El motor también deja `Salidas/visor_AAAA-MM.html`, el tablero local. Se abre desde la carpeta
 sincronizada. Trae datos personales y honorarios, y sus pestañas no son permisos: limita el
 acceso a `Salidas/` a `SS-GestionHumana` y `SS-Administrador`. Contabilidad recibe lo suyo aparte.
+
+## Registro de auditoría
+
+En cada ejecución, el motor actualiza `Auditoria/AAAA-MM/`: guarda los archivos, anota los cambios
+y pone al día el Excel de consulta. Cuando el mes cierra, sella una copia con el acta. No necesita
+otro flujo. Uso, permisos y límites en [AUDITORIA.md](AUDITORIA.md).
 
 ## El motor
 
@@ -129,5 +158,5 @@ quién es. **Antes de aprobar los 7.4:**
 3. La primera vez que corra con un mes vencido, pueden llegar muchas aprobaciones juntas: una
    por cada persona que no envió.
 
-Cuando AZA quiera quitar el equipo de en medio, el mismo motor se puede llevar a Azure
+Cuando la empresa quiera quitar el equipo de en medio, el mismo motor se puede llevar a Azure
 Functions o a la API de Graph (docs/INSTALACION.md). Los flujos 2 y 3 no cambian.

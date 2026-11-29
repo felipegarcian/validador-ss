@@ -2,10 +2,12 @@
 from datetime import date
 from pathlib import Path
 
+import pytest
 from openpyxl import load_workbook
 
 from validador import calendario, demo
-from validador.esquema import Estado, Expectativa
+from validador.conciliacion import Mes
+from validador.esquema import Estado, Expectativa, Soporte
 from validador.expectativas import cargar_base
 from validador.lectura import plantillas
 from validador.lectura.claves import candidatos_clave, cedulas_en_texto, identificar
@@ -71,7 +73,7 @@ def test_orden_de_claves_para_pdf_con_contrasena():
     assert candidatos_clave("", "", exps, cedula_conocida="333333")[0] == "333333"
 
 
-def test_carga_la_base_con_el_formato_de_aza(tmp_path):
+def test_carga_la_base_con_el_formato_de_la_empresa(tmp_path):
     archivo = demo.generar(tmp_path)
     exps = cargar_base(archivo)
     assert len(exps) == 14
@@ -204,13 +206,105 @@ def test_pdf_sin_abrir_no_reemplaza_una_planilla_ya_validada():
 
 def test_base_diligenciada_antes_del_corte_no_escribe_esperado(tmp_path):
     from validador.conciliacion import Mes
-    from validador.salidas import archivos_aza
+    from validador.salidas import archivos_empresa
     archivo = demo.generar(tmp_path)
     mes = Mes(periodo="2026-10", expectativas=cargar_base(archivo))
     mes.recibir_texto(demo.texto_suaporte("Prestador01 Ficticio Prueba", "1000000001", 1_000_000),
                       recibido=date(2026, 11, 4), remitente="Prestador01 Ficticio")
-    copia = archivos_aza.escribir_base(archivo, mes, tmp_path / "copia.xlsx")
+    copia = archivos_empresa.escribir_base(archivo, mes, tmp_path / "copia.xlsx")
     estados = [r[16] for r in load_workbook(copia).worksheets[0].iter_rows(min_row=3, values_only=True)]
     assert "ESPERADO" not in estados
     assert estados[0] == "PENDIENTE AJUSTE" and estados[1] is None
     assert load_workbook(archivo).worksheets[0]["Q3"].value is None   # el original no se toca
+
+
+# --- Planillas reenviadas: requerido 2.400.000, A = 2.000.000 y B = ajuste de 400.000 ---
+
+
+def _mes_ajuste(base_rtte=6_000_000):
+    return Mes("2026-10", {"1000000001": Expectativa(
+        cedula="1000000001", nombre="Persona Ficticia", base_rtte=base_rtte)})
+
+
+def _pagada(ibc, numero, **kw):
+    return Soporte(**{**dict(cedula="1000000001", periodo="2026-10", pagado=True, ibc_pension=ibc, ibc_salud=ibc,
+                             ibc_riesgos=ibc, fecha_pago=date(2026, 11, 4), numero_planilla=numero), **kw})
+
+
+def _recibir(mes, *soportes):
+    for s in soportes:
+        _, devuelto = mes.recibir(s, date(2026, 11, 4))
+    return mes.estados["1000000001"], devuelto
+
+
+A, B = _pagada(2_000_000, "70000001"), _pagada(400_000, "70000002")
+PENDIENTE, AJUSTADO = (Estado.PENDIENTE_AJUSTE, 2_000_000), (Estado.AJUSTADO, 2_400_000)
+
+
+@pytest.mark.parametrize("secuencia, esperado, usadas", [
+    ([A, A], PENDIENTE, [A]),
+    ([A, A, A], PENDIENTE, [A]),
+    ([A, B], AJUSTADO, [A, B]),
+    ([B, A], AJUSTADO, [B, A]),
+    ([A, A, B], AJUSTADO, [A, B]),
+    ([A, B, A], AJUSTADO, [A, B]),
+    ([A, B, B], AJUSTADO, [A, B]),
+    ([A, B, A, B], AJUSTADO, [A, B]),
+])
+def test_una_planilla_reenviada_no_se_suma_otra_vez(secuencia, esperado, usadas):
+    mes = _mes_ajuste()
+    estado, _ = _recibir(mes, *secuencia)
+    assert (estado.estado, estado.ibc_pagado) == esperado
+    assert mes.contadas["1000000001"] == mes.soportes["1000000001"] == usadas
+
+
+def test_la_repetida_no_cambia_el_estado_y_queda_en_el_historial():
+    mes = _mes_ajuste()
+    antes, _ = _recibir(mes, A)
+    despues, devuelto = _recibir(mes, A.model_copy(update={"operador": "Otro nombre", "origen_lectura": "ia"}))
+    assert despues is antes and devuelto.estado == Estado.PENDIENTE_AJUSTE
+    assert "repetida" in devuelto.motivo and "repetida" in mes.bitacora[-1]["detalle"]
+    assert [c["causal"] for c in correos.borradores(mes)] == ["7.3"]
+
+
+def test_varios_ajustes_parciales_se_suman_una_vez_cada_uno():
+    b1, b2 = _pagada(200_000, "70000002"), _pagada(200_000, "70000003")
+    estado, _ = _recibir(_mes_ajuste(), A, b1, b1, A, b2, b2)
+    assert (estado.estado, estado.ibc_pagado) == AJUSTADO
+
+
+@pytest.mark.parametrize("antes", [[A], [A, B]])
+@pytest.mark.parametrize("dudosa", [
+    _pagada(2_400_000, "70000001"),   # mismo número, otro valor
+    _pagada(2_000_000, None),         # mismos valores, sin número para confirmarlo
+])
+def test_si_hay_duda_no_suma_ni_habilita_hasta_que_la_revise_una_persona(antes, dudosa):
+    mes = _mes_ajuste()
+    estado, _ = _recibir(mes, *antes, dudosa)
+    assert (estado.estado, estado.codigo_error, estado.habilita) == (Estado.REVISION_MANUAL, "R-03", False)
+    assert (estado.ibc_requerido, estado.ibc_pagado, estado.diferencia) == (2_400_000, None, None)
+    assert mes.soportes["1000000001"][-1] == dudosa and correos.borradores(mes) == []
+    # Ninguna otra entrega resuelve la duda, aunque sola sí cumpliría.
+    otras = [dudosa, A, _pagada(2_400_000, "70000009"), _pagada(1, "70000008", pagado=False),
+             _pagada(1, "70000007", periodo="2026-09")]
+    for otra in otras:
+        despues, devuelto = _recibir(mes, otra)
+        assert despues is estado and not devuelto.habilita and "R-03" in devuelto.motivo
+
+
+def test_sin_numero_y_con_otra_fecha_de_pago_si_es_un_ajuste():
+    mes = _mes_ajuste(base_rtte=10_000_000)  # requerido 4.000.000
+    estado, _ = _recibir(mes, _pagada(2_000_000, None), _pagada(2_000_000, None, fecha_pago=date(2026, 11, 6)))
+    assert (estado.estado, estado.ibc_pagado) == (Estado.AJUSTADO, 4_000_000)
+
+
+def test_dos_planillas_distintas_por_el_mismo_valor_si_se_suman():
+    estado, _ = _recibir(_mes_ajuste(base_rtte=10_000_000), A, _pagada(2_000_000, "70000002"))
+    assert (estado.estado, estado.ibc_pagado) == (Estado.AJUSTADO, 4_000_000)
+
+
+@pytest.mark.parametrize("ibc, esperado", [(2_400_000, Estado.OK), (2_500_000, Estado.PAGO_DE_MAS)])
+def test_reenviar_una_planilla_que_ya_cumple_no_cambia_nada(ibc, esperado):
+    s = _pagada(ibc, "70000001")
+    estado, _ = _recibir(_mes_ajuste(), s, s)
+    assert (estado.estado, estado.ibc_pagado) == (esperado, ibc)

@@ -1,4 +1,4 @@
-"""Escribe en los archivos que AZA ya usa, con su mismo formato.
+"""Escribe en los archivos que la empresa ya usa, con su mismo formato.
 
 - Base para SS: llena IBC PAGADO, NUEVO PENSION, NUEVO SALUD y ESTADO (procedimiento 3.1 y 5).
   Siempre sobre una COPIA; el original no se toca.

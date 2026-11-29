@@ -1,4 +1,4 @@
-"""Reglas de validación del procedimiento de AZA (v3.0). Código determinista.
+"""Reglas de validación del procedimiento de la empresa (v3.0). Código determinista.
 
 Orden de las validaciones (procedimiento 4.4 a 4.6):
   1. Es una planilla           -> si no, PLANILLA INCORRECTA
@@ -13,6 +13,7 @@ Orden de las validaciones (procedimiento 4.4 a 4.6):
 """
 from __future__ import annotations
 
+import re
 from datetime import date
 from pathlib import Path
 
@@ -117,6 +118,36 @@ def evaluar(
         Estado.AJUSTADO: "Con la planilla de ajuste cumple el IBC requerido.",
     }
     return res(estado, motivos[estado], **datos)
+
+
+def _numero(s: Soporte) -> str:
+    """Solo los dígitos, sin ceros a la izquierda: cada lectura puede escribirlo distinto."""
+    return re.sub(r"\D", "", s.numero_planilla or "").lstrip("0")
+
+
+def comparar_planillas(nueva: Soporte, contada: Soporte) -> str:
+    """"repetida", "dudosa" o "distinta". Solo una planilla distinta se puede sumar como ajuste (4.8).
+
+    Las dos son del periodo y están pagadas (ya pasaron por `evaluar`). Manda el número de planilla; el
+    operador no se compara porque la lectura asistida puede escribirlo de otra forma. Sin los dos
+    números, solo una lectura idéntica y con fecha de pago es repetida. Si coinciden los IBC pero no
+    hay certeza, decide una persona.
+    """
+    mismos_ibc = ((nueva.ibc_pension, nueva.ibc_salud, nueva.ibc_riesgos)
+                  == (contada.ibc_pension, contada.ibc_salud, contada.ibc_riesgos))
+    numero, otro = _numero(nueva), _numero(contada)
+    if numero and otro:
+        if numero != otro:
+            return "distinta"
+        return "repetida" if mismos_ibc else "dudosa"
+    if not mismos_ibc:
+        return "distinta"
+    sin = {"origen_lectura", "nombre"}
+    if nueva.fecha_pago and nueva.model_dump(exclude=sin) == contada.model_dump(exclude=sin):
+        return "repetida"
+    if nueva.fecha_pago and contada.fecha_pago and nueva.fecha_pago != contada.fecha_pago:
+        return "distinta"
+    return "dudosa"
 
 
 def calcular_ajuste(requerido: int, pagado: int, riesgo: str, reglas: Reglas) -> dict[str, dict[str, int]]:

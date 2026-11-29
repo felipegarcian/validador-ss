@@ -79,7 +79,7 @@ def redactar(resultado: Resultado, esperado: Expectativa, periodo: str, fecha_li
                      a_sal=pesos(t["Salud"]["ajuste"]), a_arl=pesos(t["ARL"]["ajuste"]),
                      a_tot=pesos(t["Total"]["ajuste"]))
     saludo = f"Hola {datos['nombre']}:" if datos["nombre"] else "Hola:"
-    return asunto.format(**datos), f"{saludo} {cuerpo.format(**datos)}\n\nGestión Humana · AZA Gestión del Riesgo"
+    return asunto.format(**datos), f"{saludo} {cuerpo.format(**datos)}\n\nGestión Humana"
 
 
 def borradores(mes, plantillas: dict[str, tuple[str, str]] | None = None) -> list[dict]:

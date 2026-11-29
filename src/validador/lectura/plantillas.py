@@ -3,7 +3,7 @@
 Cada plantilla reconoce el texto de un operador y devuelve un Soporte. Si ninguna lo
 reconoce, el proceso sigue por el carril 2 (Claude) o va a REVISIÓN MANUAL.
 
-Formatos vistos en los insumos de AZA (noviembre 2026):
+Formatos vistos en los insumos de la empresa (noviembre 2026):
   - SuAporte / Enlace Operativo, "AUTOLIQUIDACION CONSOLIDADA": el más común.
   - Enlace Operativo, "Información de la Planilla Pagada": comprobante de pago sin IBC.
   - Compensar, "PLANILLA INTEGRADA DE AUTOLIQUIDACION": vino una pre-planilla sin pagar.

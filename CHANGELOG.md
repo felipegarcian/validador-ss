@@ -4,11 +4,19 @@ Este archivo sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-29
+
 ### Added
 
+- Registro de auditoría en `Auditoria/AAAA-MM/`, actualizado en cada ejecución del adaptador de carpeta: bitácora a la que solo se agregan hechos, copia de cada evidencia y Excel de consulta con filtros y enlaces.
+- Cierres sellados con versiones, 12 controles automáticos y acta para firmar. El sistema no certifica las cuentas.
+- `python -m validador.auditoria` comprueba si cambiaron la bitácora, las evidencias o los cierres, y compara la huella del acta firmada. Nuevos códigos A-01 y A-02.
+- El registro incluye quién decidió sobre cada correo. Requiere que el Flujo 2 guarde la decisión en `Correos/aprobaciones/`.
+- `python -m validador.demo_auditoria`, con datos ficticios.
+- Guías `docs/AUDITORIA.md` y `docs/STACK_MINIMO.md`, con el stack tecnológico mínimo para implementar el producto.
 - Licencia MIT, guía de contribución y política de versionado.
 - Diagrama Mermaid del flujo funcional objetivo en el README.
-- Carril 2 sin API: paquete con datos personales tapados para pegar en el Claude de AZA; la respuesta se valida con las mismas reglas y avisa en lenguaje simple qué falta.
+- Carril 2 sin API: paquete con datos personales tapados para pegar en el Claude de la empresa; la respuesta se valida con las mismas reglas y avisa en lenguaje simple qué falta.
 - Plantillas de operador en YAML y `scripts/probar_plantilla.py` para probarlas antes de activarlas.
 - Adaptador de carpeta (`python -m validador.adaptadores.carpeta_o365`) para trabajar sobre SharePoint sincronizado con Power Automate, con `salud.json` por ejecución.
 - Guías `docs/CARRIL2_CLAUDE.md` y `docs/AUTOMATIZACION_O365.md`.
@@ -18,10 +26,11 @@ Este archivo sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - `calendario.dias_habiles_hasta` para los días hábiles que faltan al corte.
 - Tablero local Inspector Pila (`python -m validador.salidas.visor`): página HTML sin conexión con la marca, modo claro y oscuro, e histórico de los meses de la carpeta. Tiene las vistas Dirección, Gestión Humana (edición del borrador con control de cifras, sin envío), Contabilidad (con exportación a CSV) y Reglas y plantillas. La demo y el adaptador de carpeta dejan `visor_AAAA-MM.html` junto al JSON.
 - `python -m validador.demo_tablero`: tres meses con 68 prestadores ficticios para ver el tablero con un volumen realista.
-- Parámetro `dia_clave` (15, por confirmar con AZA): solo muestra el avance del plazo en el tablero.
+- Parámetro `dia_clave` (15, por confirmar con la empresa): solo muestra el avance del plazo en el tablero.
 
 ### Changed
 
+- Se quitó el nombre de la compañía del código, los correos y la documentación. La firma de los correos ahora es «Gestión Humana» y el módulo que escribe los archivos de la empresa pasa a ser `salidas/archivos_empresa.py`.
 - README con la identidad de Inspector Pila: logo, capturas del tablero con datos ficticios, guía de colores y diagrama alineado con los estados del motor. Aclara que `config/reglas.yaml` todavía no se aplica.
 - El contrato del tablero pasa a la versión 2: agrega grupos, avance, plazo, totales de Contabilidad, parámetros, plantillas y, por caso, ajuste, evidencia e historial. Los campos de la versión 1 se conservan, pero el tablero local solo lee la 2: hay que volver a procesar los meses anteriores.
 - README actualizado con los créditos del equipo y los perfiles de GitHub proporcionados.
@@ -29,6 +38,10 @@ Este archivo sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Fixed
 
+- Reenviar una planilla ya no suma su IBC otra vez, lo que podía habilitar un pago, ni cambia un AJUSTADO válido. Si no se sabe si es un ajuste, el caso pasa a REVISIÓN MANUAL con el nuevo código R-03 y sigue ahí aunque lleguen más planillas.
+- En la demo del tablero, cada planilla de ajuste tiene su propio número.
+- Si un archivo de `Salidas/` está abierto, el adaptador ya no se detiene sin actualizar `salud.json`: avisa con S-02 y reintenta en la siguiente ejecución.
+- Un carácter Unicode dañado en los datos de un correo ya no deja la entrega incompleta.
 - El adaptador de carpeta cierra el mes desde el día siguiente a la fecha límite: quien no envió pasa a NO ENVIÓ y se crea su borrador 7.4. Se aplaza, con el motivo en `salud.json`, si hay errores, entregas sin procesar o incompletas, o si la Base es de otro mes.
 - Ya no vuelven a ESPERADO, y por eso no reciben un 7.4 falso, quienes enviaron un PDF con clave (L-04, con borrador 4.3), un PDF dañado (L-02) o un caso cuya respuesta de Claude tiene problemas (L-01).
 - El adaptador busca al remitente por su dirección de correo, como la entrega el Flujo 1. Para abrir un PDF prueba primero su cédula y después todas las demás de la Base, no solo cinco.
