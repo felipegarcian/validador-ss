@@ -25,6 +25,7 @@
 | Cambio de mes en la misma carpeta (a tiempo, tarde o temprano): sin 7.1 falsos y con los reales; fecha de recibido en hora de Colombia | `tests/test_carril2.py` |
 | Cierre del mes en el adaptador: fecha, repetición sin duplicados, aplazamientos y entregas que no deben quedar en NO ENVIÓ | `tests/test_carril2.py` |
 | El adaptador de carpeta deja el tablero local en `Salidas/` | `tests/test_carril2.py` |
+| Identidad: remitente de otra persona, cédula fuera de la Base o sin confirmar, PDF que no abre, carril 2 y evidencias sin cédula | `tests/test_identidad.py` |
 | Registro de auditoría durante el mes: hechos, copias, enlaces, incidencias, archivos abiertos, y textos y rutas peligrosos | `tests/test_auditoria.py` |
 | Planilla reenviada y R-03 en el registro, con sus evidencias | `tests/test_auditoria.py` |
 | Controles: misma planilla para dos personas, Base que no cuadra y aprobaciones | `tests/test_auditoria.py` |

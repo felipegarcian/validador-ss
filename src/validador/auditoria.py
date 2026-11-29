@@ -76,7 +76,7 @@ class Entrega:
     id: str
     archivo: Path
     caso: Path
-    cedula: str | None
+    cedula: str | None  # solo si se confirmó con el documento; nunca la del remitente
     resultado: Resultado
     recibido: date | None
     remitente: str

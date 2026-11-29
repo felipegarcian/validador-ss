@@ -18,7 +18,7 @@ python -m validador.demo_auditoria
 Auditoria/AAAA-MM/
   Registro_auditoria_AAAA-MM.xlsx   Empieza aquí: consulta al día, con filtros y enlaces
   Cierre_AAAA-MM_v01.xlsx           Copia sellada con el acta para firmar (v02, v03... si algo cambia)
-  evidencias/                       Copia de cada archivo, con la cédula al inicio del nombre si se conoce
+  evidencias/                       Copia de cada archivo, con la cédula al inicio del nombre si se confirmó
   bitacora.jsonl                    Fuente del registro; no se abre ni se edita a mano
 ```
 
@@ -36,6 +36,11 @@ un mes a auditoría, comparte la carpeta `AAAA-MM` completa.
 | ¿Qué falta por revisar? | Controles | Filtrar «Resultado» = REVISAR |
 | ¿Con qué reglas se calculó? | Parámetros | Ver los valores que usó el motor |
 | ¿Qué cierres hay? | Cierres | Ver las versiones anteriores a este archivo, sus huellas y sus enlaces |
+
+**Una planilla o un archivo recibido solo lleva cédula si se confirmó con el documento.** El remitente,
+el parecido de nombre, la clave del PDF y una cédula suelta en el texto no bastan. Si no se puede
+confirmar, la entrega queda sin dueño y en revisión. La hoja Personas puede enlazarla para explicar
+por qué alguien está en revisión, pero eso no significa que sea suya.
 
 Cada archivo tiene un código, como `EV-0012`, que no cambia durante el mes. Si hay más de dos
 planillas de ajuste, todas están en «Todas sus evidencias» y se abren desde la hoja Evidencias.
@@ -76,7 +81,7 @@ Cada control compara datos y muestra CUMPLE o REVISAR. **No cambia estados ni de
 | Todas las personas tienen un resultado | Que nadie siga en ESPERADO. Antes del cierre es normal que diga REVISAR |
 | No hay casos en revisión manual | Casos que debe resolver una persona |
 | Cada pago habilitado tiene su planilla | Que cada pago tenga al menos una evidencia |
-| Todas las entregas tienen dueño | Adjuntos sin identificar o de personas que no están en la Base |
+| Todas las entregas tienen dueño | Adjuntos cuya identidad no se confirmó o de personas que no están en la Base |
 | Ninguna planilla sustenta dos pagos ni se suma dos veces | Contenido del archivo, operador y número de planilla, entre personas y en los ajustes |
 | Las planillas leídas con Claude se compararon con el PDF | Muestra cuáles debe revisar una persona. Sigue en REVISAR: la revisión queda en el acta firmada |
 | Todos los correos tienen una decisión | Borradores pendientes o que no se encuentran |

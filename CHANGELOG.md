@@ -4,6 +4,13 @@ Este archivo sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Fixed
+
+- Un documento enviado por alguien que figura como otra persona ya no habilita el pago ni suma un ajuste: queda sin asignar y en revisión (I-03).
+- Una planilla sin cédula confirmada, o con una que no está en la Base, ya no se asigna por el remitente ni por el parecido de nombre. El cruce por nombre solo queda para Bases anonimizadas.
+- Las planillas y los demás archivos de una entrega ya no llevan la cédula del remitente ni una suelta en el texto. Los archivos ya guardados no se renombran.
+- `sin_asignar` ahora incluye todas las entregas sin identidad confirmada, aunque se conozca el remitente. Quien las envió sigue protegido de quedar como NO ENVIÓ.
+
 ### Changed
 
 - Nuevo diseño del Flujo 1 en `docs/AUTOMATIZACION_O365.md`: recibe cualquier asunto y formato, crea un manifiesto al final, solo mueve el correo cuando el motor confirma y avisa de los que faltan. **Todavía no se puede activar:** el motor aún no lee el manifiesto ni escribe la confirmación.

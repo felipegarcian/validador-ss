@@ -101,7 +101,8 @@ class Mes:
                           archivo: str = "") -> None:
         """Esta persona envió algo que no se pudo validar: que el corte no la marque como NO ENVIÓ.
 
-        Solo cambia a quien sigue ESPERADO; una planilla ya validada se conserva.
+        Solo cambia a quien sigue ESPERADO; una planilla ya validada se conserva. No significa que el
+        archivo sea suyo: puede ser quien lo envió o quien aparece en el documento.
         """
         if self.estados[cedula].estado != Estado.ESPERADO:
             return
@@ -109,14 +110,33 @@ class Mes:
             update={"ibc_requerido": self.estados[cedula].ibc_requerido})
         if recibido:
             self.recibidos.setdefault(cedula, recibido)
-        self._anotar(cedula, "LECTURA", f"{resultado.motivo} Asignado por el remitente. "
+        self._anotar(cedula, "LECTURA", f"{resultado.motivo} Se revisa de quién es el archivo. "
                                         f"Archivo: {archivo or 'sin nombre'}.", recibido)
 
-    def _quien(self, soporte: Soporte, remitente: str) -> str | None:
-        if soporte.cedula in self.expectativas:
-            return soporte.cedula
-        # Procedimiento 4.2: el nombre de quien envía el correo se cruza con la Base.
-        return identificar(remitente, self.expectativas) or identificar(soporte.nombre or "", self.expectativas)
+    def _es_de_otra_persona(self, cedula: str, remitente: str, correo_remitente: str) -> bool:
+        """¿Quien envía figura como otra persona de la Base? Si no se sabe quién es, no hay conflicto."""
+        correo = (correo_remitente or "").strip().lower()
+        duenos = {c for c, e in self.expectativas.items() if correo and (e.correo or "").strip().lower() == correo}
+        if duenos:  # la dirección exacta manda sobre el nombre visible, y la pueden compartir varias personas
+            return cedula not in duenos
+        # Aquí el parecido de nombre solo sirve para pedir una revisión, nunca para asignar.
+        return identificar(remitente, self.expectativas) not in (None, cedula)
+
+    def _quien(self, soporte: Soporte, remitente: str, correo_remitente: str) -> tuple[str | None, str, str]:
+        """(cédula confirmada, código, motivo). Sin cédula confirmada, la entrega no se le asigna a nadie."""
+        if not self.validar_documento:
+            # Solo con Bases anonimizadas, que no traen las cédulas de los documentos: se cruza por nombre.
+            cedula = soporte.cedula if soporte.cedula in self.expectativas else (
+                identificar(remitente, self.expectativas) or identificar(soporte.nombre or "", self.expectativas))
+            return cedula, "I-01", "La persona no está en la Base del mes."
+        if not (soporte.cedula or "").isdigit():
+            return None, "I-03", "No se pudo confirmar la cédula del documento."
+        if soporte.cedula not in self.expectativas:
+            return None, "I-01", "La cédula del documento no está en la Base del mes."
+        if self._es_de_otra_persona(soporte.cedula, remitente, correo_remitente):
+            return None, "I-03", ("El remitente figura como una persona distinta a la del documento. "
+                                  "La analista confirma de quién es.")
+        return soporte.cedula, "", ""
 
     def _conservar(self, cedula: str, previo: Resultado, motivo: str, recibido: date | None) -> Resultado:
         """Anota una entrega que no cambia el estado. Devuelve una copia con el motivo, para el registro."""
@@ -124,8 +144,17 @@ class Mes:
         return previo.model_copy(update={"motivo": motivo})
 
     def recibir(self, soporte: Soporte, recibido: date | None = None, remitente: str = "",
-                es_ajuste: bool = False) -> tuple[str | None, Resultado]:
-        cedula = self._quien(soporte, remitente)
+                es_ajuste: bool = False, correo_remitente: str = "") -> tuple[str | None, Resultado]:
+        cedula, codigo, motivo = self._quien(soporte, remitente, correo_remitente)
+        if cedula is None:
+            # Identificar va antes que validar: sin identidad confirmada no hay estado, suma ni correo.
+            resultado = Resultado(estado=Estado.REVISION_MANUAL, codigo_error=codigo, motivo=motivo,
+                                  tardio=bool(recibido and recibido > self.fecha_limite))
+            self._anotar(None, "IDENTIDAD", motivo, recibido)
+            for posible in (soporte.cedula, self.identificar_remitente(remitente, correo_remitente)):
+                if posible in self.expectativas:
+                    self.dejar_en_revision(posible, resultado, recibido)
+            return None, resultado
         esperado = self.expectativas.get(cedula or "")
         previo = self.estados.get(cedula or "")
         ibc_previo = 0

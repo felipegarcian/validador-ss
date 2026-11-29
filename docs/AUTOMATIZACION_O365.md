@@ -296,7 +296,8 @@ aplazado, esa ejecución no marca NO ENVIÓ ni crea borradores 7.4:
 Quien envió algo que no se pudo validar queda en REVISIÓN MANUAL, no en NO ENVIÓ, si se sabe
 quién es. **Antes de aprobar los 7.4:**
 
-1. Si `sin_asignar` es mayor que 0, buscar de quién son esas entregas: su dueño puede aparecer en
+1. Si `sin_asignar` es mayor que 0, buscar de quién son esas entregas, aunque se conozca el
+   remitente: su dueño puede aparecer en
    NO ENVIÓ. Ese número también incluye planillas de personas que no están en la Base.
 2. Confirmar en el tablero que la persona sigue en NO ENVIÓ. Si su planilla llegó después de
    crear el borrador, la aprobación de Teams no se retira sola: hay que rechazarla.

@@ -223,8 +223,17 @@ def procesar(raiz: str | Path, periodo: str, hoy: date | None = None) -> dict:
                 if problemas is not None:  # la leyó Claude y la respuesta pasó las validaciones
                     salud["leidos_por_ia"] += 1
                     (caso / "problemas.txt").unlink(missing_ok=True)
-                cedula, resultado = mes.recibir(soporte, recibido, remitente, es_ajuste)
+                cedula, resultado = mes.recibir(soporte, recibido, remitente, es_ajuste, correo)
+                confirmada = cedula
+                if confirmada is None:  # no se sabe de quién es: lo resuelve una persona
+                    salud["por_revisar"] += 1
+                    caso.mkdir(exist_ok=True)
+                    (caso / "motivo.txt").write_text(resultado.motivo, encoding="utf-8")
+                elif (caso / "motivo.txt").exists():
+                    (caso / "motivo.txt").unlink()  # ya se confirmó; el motivo anterior sigue en la auditoría
             else:
+                # Sin leer el documento no hay identidad: el remitente o una cédula suelta no la confirman.
+                confirmada = None
                 salud["por_revisar"] += 1
                 caso.mkdir(exist_ok=True)
                 if texto is not None:
@@ -243,10 +252,10 @@ def procesar(raiz: str | Path, periodo: str, hoy: date | None = None) -> dict:
                             estado=Estado.REVISION_MANUAL, codigo_error="L-02",
                             motivo="El PDF no abre. Pide al prestador el archivo original del operador.")
                     (caso / "motivo.txt").write_text(resultado.motivo, encoding="utf-8")
-            if cedula is None and de_quien:
-                mes.dejar_en_revision(de_quien, resultado, recibido, adjunto.name)
-            elif cedula is None:
+            if confirmada is None:
                 salud["sin_asignar"] += 1
+                if de_quien:  # envió algo: no puede quedar como NO ENVIÓ, aunque el archivo no sea suyo
+                    mes.dejar_en_revision(de_quien, resultado, recibido, adjunto.name)
             salud["procesados"] += 1
             if nueva:
                 datos = adjunto.with_suffix(".json")
@@ -257,7 +266,7 @@ def procesar(raiz: str | Path, periodo: str, hoy: date | None = None) -> dict:
             elif leido == tocaba == periodo != procesado_en:
                 _guardar(adjunto.with_suffix(".json"), {**meta, "periodo_proceso": periodo})
             rastro.agregar(auditoria.Entrega(
-                id=ident, archivo=raiz / "02_Procesados" / adjunto.name, caso=caso, cedula=cedula or de_quien,
+                id=ident, archivo=raiz / "02_Procesados" / adjunto.name, caso=caso, cedula=confirmada,
                 resultado=resultado, recibido=recibido, remitente=meta.get("remitente") or "", soporte=soporte),
                 antes, mes)
         except Exception as e:  # un archivo malo no detiene el mes

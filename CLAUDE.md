@@ -19,6 +19,9 @@ Los estados se escriben exactamente como en `esquema.Estado`.
   `python -I scripts/probar_insumos.py datos_reales/AAAA-MM --periodo AAAA-MM`.
 - Nunca se sobrescribe la Base original: se escribe una copia diligenciada.
 - La validación es código determinista en `reglas.py`. Ninguna IA decide un estado ni calcula una cifra.
+- Nunca se adivina de quién es un documento. Solo se asigna por la cédula confirmada en él, y nunca si
+  el remitente figura como otra persona. Ante la duda, va a revisión (I-01 o I-03) sin cédula en la
+  evidencia. El cruce por nombre solo se usa con Bases anonimizadas (`validar_documento=False`).
 - La bitácora de auditoría (`Auditoria/AAAA-MM/bitacora.jsonl`) solo recibe líneas nuevas. Nunca se
   editan ni se borran sus líneas, las evidencias ni los cierres sellados. Los controles avisan; no
   cambian estados ni certifican. Ver `docs/AUDITORIA.md`.
@@ -34,7 +37,7 @@ Los estados se escriben exactamente como en `esquema.Estado`.
 `Plantilla` en `src/validador/lectura/plantillas.py` y una prueba con un texto ficticio que
 imite el formato. No guardes el PDF real en el repositorio.
 
-**Diagnosticar un error.** Pide el código de error (L-01, L-03, I-01, R-01, R-02, R-03, S-01, A-02...) y busca su significado
+**Diagnosticar un error.** Pide el código de error (L-01, L-03, I-01, I-03, R-01, R-02, R-03, S-01, A-02...) y busca su significado
 en `docs/OPERACION.md`. Reproduce con un soporte ficticio antes de cambiar código.
 
 **Cambiar una regla.** Los valores están en `config/reglas.yaml`. Si cambia la lógica, edita
