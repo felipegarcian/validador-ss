@@ -1,12 +1,13 @@
 # Tablero y Claude: estrategia e implementación paso a paso
 
-Estado: propuesta del equipo, alineada con lo que ya está en el repositorio. Este documento
+El tablero local está incluido. Lo demás es una propuesta para el [stack compatible](STACK_MINIMO.md)
+y no está incluido todavía, salvo lo marcado con ✅. Este documento
 define qué se construye, en qué orden y con qué barandas, para que cualquier persona de TI (o
 Claude Code) lo pueda implementar sin reinterpretar el diseño.
 
 | Fase | Estado |
 |---|---|
-| 0. Decisiones y aprobaciones | Pendiente (AZA) |
+| 0. Decisiones y aprobaciones | Pendiente (empresa) |
 | 1. Contrato de datos del tablero | ✅ `salidas/tablero.py`, `tests/test_tablero.py` |
 | 2. Tablero v1 y aprobación de correos | Parcial: JSON, verificador de cifras y tablero local Inspector Pila ✅; flujos y página por montar |
 | 3. Claude en el tablero (C1, C2) | Pendiente |
@@ -25,9 +26,9 @@ Automate y adaptador de carpeta) y [CARRIL2_CLAUDE.md](CARRIL2_CLAUDE.md) (Claud
 | Adaptador de carpeta (`adaptadores/carpeta_o365.py`) | Trabaja sobre la biblioteca de SharePoint sincronizada; escribe `Salidas/`, `Correos/pendientes/` y `salud.json` | Nada: ya deja también `Salidas/tablero_AAAA-MM.json` y `visor_AAAA-MM.html` |
 | Excel maestro (`salidas/excel_maestro.py`) | Hojas Control, Bitácora, Correos y Contabilidad | Es para auditar, no un contrato de datos: por eso existe el JSON del tablero |
 | Aprobación de correos | Flujo 2 de Power Automate: aprobación en Teams y envío desde el buzón compartido | Una vista consolidada del mes y, más adelante, poder editar el texto sin tocar cifras |
-| Carril 2 (`lectura/carril2_asistido.py`) | Paquete con datos tapados para el proyecto de Claude de AZA; la respuesta pasa por las mismas reglas | Ver en el tablero qué casos esperan respuesta de Claude o tienen problemas |
+| Carril 2 (`lectura/carril2_asistido.py`) | Paquete con datos tapados para un proyecto de Claude; la respuesta pasa por las mismas reglas | Ver en el tablero qué casos esperan respuesta de Claude o tienen problemas |
 | Claude en el tablero | No existe | Resumen del mes y explicación de casos (C1, C2) |
-| Roles | Definidos en `INSTALACION.md` | Aplicarlos en la plataforma |
+| Roles | Definidos en la sección 4 | Aplicarlos en la plataforma |
 
 La estrategia se apoya en tres decisiones:
 
@@ -35,8 +36,8 @@ La estrategia se apoya en tres decisiones:
    solo muestra; nunca calcula estados ni cifras.
 2. **Claude como asistente de lectura y explicación, nunca de decisión.** Transcribe, explica y
    resume; la regla determinista de `reglas.py` y una persona deciden.
-3. **Primero sin API, después con API si se justifica.** Se usa el plan de Claude que AZA ya
-   tiene (copiar y pegar guiado, como el carril 2). La variante con API solo se enciende para
+3. **Primero sin API, después con API si se justifica.** Se usa un plan de Claude para
+   organizaciones, si la empresa tiene uno aprobado (copiar y pegar guiado, como el carril 2). La variante con API solo se enciende para
    lo que se repite mucho, se llama desde el motor y la clave nunca llega al tablero.
 
 ## 2. Principios (no se negocian)
@@ -47,7 +48,7 @@ Son los de `CLAUDE.md`, aplicados al tablero:
   en un correo sale del `Resultado` o de la Base.
 - **Nada se envía sin aprobación humana.** El tablero registra quién aprobó y cuándo.
 - **Mínimo dato posible a Claude.** Ni nombres, ni cédulas, ni correos, ni teléfonos ni
-  direcciones. El carril 2 ya los tapa antes de copiar; la cédula se verifica en el equipo de AZA.
+  direcciones. El carril 2 ya los tapa antes de copiar; la cédula se verifica en el equipo de la empresa.
 - **Todo deja rastro.** Cada texto generado por Claude queda en la Bitácora con
   `origen = "ia"`, el modelo usado y el identificador de la solicitud.
 - **Si Claude falla, el proceso sigue.** Cada uso de Claude tiene un texto de respaldo
@@ -56,12 +57,14 @@ Son los de `CLAUDE.md`, aplicados al tablero:
 ## 3. Arquitectura
 
 ```
- Buzón compartido ──Flujo 1──► 01_Entrada/ (PDF + .json)
+ Pruebas con datos ficticios ──► 01_Entrada/ (PDF + .json)
+ (el Flujo 1 todavía no está conectado: AUTOMATIZACION_O365.md)
                                    │
                                    ▼
                    MOTOR (carpeta_o365, cada 10 min, determinista)
                      conciliacion.Mes → reglas.evaluar → Resultado
                      ├─► Salidas/Control_SS_AAAA-MM.xlsx        auditoría
+                     ├─► Auditoria/AAAA-MM/                     registro continuo (AUDITORIA.md)
                      ├─► Salidas/tablero_AAAA-MM.json           fuente del tablero
                      ├─► Correos/pendientes/*.json              borradores
                      ├─► 03_Por_revisar/<id>/paquete_claude.txt carril 2 sin API
@@ -113,7 +116,7 @@ el motor.
 | Días hábiles al corte | hoy frente a `Mes.fecha_limite` | `calendario` |
 | Grupos del mes | habilitado, corregir, revisión y sin enviar: excluyentes, suman los prestadores con honorarios | `salidas.tablero.grupo(Estado)` |
 | Avance del mes | prestadores con honorarios que ya enviaron / prestadores con honorarios | `indicadores.avance` |
-| Plazo hacia el día clave | días transcurridos del mes siguiente / `dia_clave` (15, **por confirmar con AZA**). Solo informa: no cambia ningún estado | `Reglas.dia_clave` |
+| Plazo hacia el día clave | días transcurridos del mes siguiente / `dia_clave` (15; **cada empresa debe confirmarlo**). Solo informa: no cambia ningún estado | `Reglas.dia_clave` |
 | Totales de Contabilidad | prestadores y honorarios autorizados y no autorizados; pagos de más | `HABILITAN` y Base |
 | Lectura por carril | conteo por `Soporte.origen_lectura` (plantilla, ia, manual) | `Mes.soportes` |
 
@@ -157,20 +160,20 @@ escribir cifras en un correo, enviar un correo, editar la Base.
 Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` y
 `python -m validador.demo` en verde.
 
-### Fase 0. Decisiones y aprobaciones (AZA, 1 semana)
+### Fase 0. Decisiones y aprobaciones (empresa, 1 semana)
 
 1. **Plataforma del tablero.** Confirmar SharePoint + lista para la v1 (sección 3).
    *Hecho cuando:* queda escrito en este documento.
 2. **Grupos de SharePoint por rol.** Crear `SS-Direccion`, `SS-GestionHumana`,
    `SS-Contabilidad`, `SS-Administrador` y asignar personas.
    *Hecho cuando:* cada persona entra y ve solo lo de su rol.
-3. **Aprobación de datos para Claude.** AZA confirma que su plan de Claude es de empresa (Team o
+3. **Aprobación de datos para Claude.** La empresa confirma que su plan de Claude es para organizaciones (Team o
    Enterprise) para el carril 2 (C3, C4) y aprueba por escrito los usos C1 y C2 (sin datos
    personales). Revisar las condiciones de retención de
    datos del plan de la API de Anthropic que se contrate.
    *Hecho cuando:* el acta indica qué usos quedan permitidos.
 4. **Cuenta de la API (solo para la Fase 3).** El carril 2 no la necesita. Si se aprueban C1 y C2
-   con API, crear la clave en la consola de Anthropic a nombre de AZA, con límite de gasto mensual. Guardarla en Azure Key Vault o en las variables de entorno del equipo, nunca
+   con API, crear la clave en la consola de Anthropic a nombre de la empresa, con límite de gasto mensual. Guardarla en Azure Key Vault o en las variables de entorno del equipo, nunca
    en el repositorio.
    *Hecho cuando:* la clave existe y tiene fecha de revisión en el calendario de TI.
 
@@ -240,8 +243,9 @@ Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` 
 
 8. **Montar los flujos 1, 2 y 3** de [AUTOMATIZACION_O365.md](AUTOMATIZACION_O365.md) y la
    tarea programada del motor (`python -m validador.adaptadores.carpeta_o365 <raíz> --periodo AAAA-MM`).
-   *Hecho cuando:* un correo de prueba llega a `01_Entrada/`, el motor lo procesa y su borrador
-   se aprueba en Teams y sale del buzón compartido.
+   El Flujo 1 necesita primero que el motor lea su manifiesto y escriba la confirmación.
+   *Hecho cuando:* el Flujo 1 pasa sus pruebas, el motor procesa y confirma un correo de prueba, y su
+   borrador se aprueba en Teams y sale del buzón compartido.
 9. **JSON del tablero en `Salidas/`.** El adaptador de carpeta llama a `tablero.escribir` en
    cada ejecución, junto al Excel maestro. Se reescribe completo: es idempotente como el resto.
    *Hecho cuando:* `tests/test_carril2.py` encuentra `Salidas/tablero_2026-10.json` con el caso
@@ -292,9 +296,9 @@ Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` 
     | Dirección | Ver el avance, los cuatro grupos, los indicadores, el plazo y los meses anteriores; tocar un grupo para ver sus personas |
     | Gestión Humana | Recorrer las colas (devoluciones, revisión manual, sin enviar, sin identificar, avisos) con la evidencia, el ajuste, el historial y el borrador de cada caso |
     | Contabilidad | Ver los totales, filtrar quién puede cobrar y exportar la lista a CSV |
-    | Reglas y plantillas | Consultar los parámetros, las plantillas, los roles previstos y lo que falta confirmar con AZA |
+    | Reglas y plantillas | Consultar los parámetros, las plantillas, los roles previstos y lo que falta confirmar con la empresa |
 
-    Para verlo con 68 prestadores ficticios y tres meses:
+    Para verlo con tres meses de datos ficticios:
 
     ```bash
     python -m validador.demo_tablero --abrir
@@ -412,7 +416,7 @@ Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` 
 25. **Medir.** `salud.json` cuenta `leidos_por_ia` y el JSON del tablero trae `por_origen`. Ese
     número debe bajar mes a mes a medida que los formatos se vuelven plantillas. Si un mismo
     formato llega más de tres veces, priorizar su plantilla. Una variante con API para C3 solo
-    se considera si el volumen lo justifica y con aprobación de AZA para enviar el documento.
+    se considera si el volumen lo justifica y con aprobación de la empresa para enviar el documento.
 
 ### Fase 5. Operación continua
 
@@ -440,7 +444,7 @@ Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` 
 
 ## 9. Lista de verificación antes de encender
 
-- [ ] Acta de AZA con los usos de Claude permitidos.
+- [ ] Acta de la empresa con los usos de Claude permitidos.
 - [ ] Clave de la API fuera del repositorio, con límite de gasto y fecha de revisión.
 - [ ] `pytest -q` y `python -m validador.demo` en verde en el equipo de destino.
 - [ ] Un mes en modo sombra con el tablero: nada se envía y Gestión Humana compara.

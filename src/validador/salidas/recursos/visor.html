@@ -788,10 +788,10 @@ function pintarReglas() {
     ["Contabilidad", "IBC pagado, diferencias y quién puede cobrar", "Consultar y exportar la lista"],
     ["Administrador", "Parámetros, plantillas y bitácora", "Proponer cambios de reglas y plantillas; asignar roles"]];
   asunto.style.marginTop = "14px";
-  const pregunta = nota("revision", "avisos", "Por confirmar con AZA: el día clave (" + p.dia_clave + ") no aparece en el " +
+  const pregunta = nota("revision", "avisos", "Por confirmar con la empresa: el día clave (" + p.dia_clave + ") no aparece en el " +
     "procedimiento. Solo se usa para mostrar el avance del plazo; no cambia ningún estado.");
   pregunta.style.marginTop = "16px";
-  const especial = nota("revision", "avisos", "Por confirmar con AZA: los prestadores Especiales " + (p.especial_a_revision
+  const especial = nota("revision", "avisos", "Por confirmar con la empresa: los prestadores Especiales " + (p.especial_a_revision
     ? "siempre quedan en revisión manual, aunque el pago coincida." : "se validan sin pasar siempre por revisión manual."));
   especial.style.marginTop = "8px";
   $("reglas").replaceChildren(

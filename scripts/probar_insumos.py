@@ -25,7 +25,7 @@ from validador.esquema import Estado  # noqa: E402
 from validador.expectativas import cargar_base, limpiar_cedula, ubicar_columnas  # noqa: E402
 from validador.lectura import plantillas  # noqa: E402
 from validador.lectura.claves import abrir_con_clave, candidatos_clave  # noqa: E402
-from validador.salidas import archivos_aza, correos, excel_maestro  # noqa: E402
+from validador.salidas import archivos_empresa, correos, excel_maestro  # noqa: E402
 
 _DIRECCION = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
 
@@ -107,9 +107,9 @@ def main() -> None:
             print(f"  - {b['asunto']} | para: {destino}{'' if b['para'] else ' (SIN DIRECCIÓN: completar a mano)'}")
 
     # Salidas en la misma carpeta del mes. La Base original no se toca: se escribe una copia.
-    copia = archivos_aza.escribir_base(ruta_base, mes, carpeta / f"{ruta_base.stem} (diligenciada).xlsx")
+    copia = archivos_empresa.escribir_base(ruta_base, mes, carpeta / f"{ruta_base.stem} (diligenciada).xlsx")
     control = excel_maestro.escribir(mes, carpeta / f"Control_SS_{a.periodo}.xlsx")
-    ajuste = archivos_aza.escribir_formato_ajuste(mes, carpeta / f"Formato Ajuste Seguridad social {a.periodo}.xlsx")
+    ajuste = archivos_empresa.escribir_formato_ajuste(mes, carpeta / f"Formato Ajuste Seguridad social {a.periodo}.xlsx")
     print("\nSalidas:")
     for ruta in (copia, control, ajuste):
         if ruta:

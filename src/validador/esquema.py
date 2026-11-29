@@ -1,6 +1,6 @@
 """Esquema único de datos. No depende del operador de planilla ni del método de lectura.
 
-Los nombres de estado son los del procedimiento de AZA (v3.0, sección 5) y se escriben
+Los nombres de estado son los del procedimiento de referencia (sección 5) y se escriben
 igual en la columna ESTADO de la Base para que los filtros funcionen.
 """
 from __future__ import annotations

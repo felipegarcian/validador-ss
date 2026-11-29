@@ -27,10 +27,9 @@ Si un formato no trae IBC (por ejemplo, un comprobante de pago bancario), deja l
 
 | Operador | Plantilla |
 |---|---|
-| SuAporte / Enlace Operativo, "AUTOLIQUIDACION CONSOLIDADA" | Lista. 5 de 5 planillas reales leídas (nov 2026) |
+| SuAporte / Enlace Operativo, "AUTOLIQUIDACION CONSOLIDADA" | Lista. Cada empresa debe probarla con sus PDF |
 | Enlace Operativo, comprobante "Información de la Planilla Pagada" | Lista. No trae IBC: va a revisión |
-| Compensar, "PLANILLA INTEGRADA DE AUTOLIQUIDACION" | Lista para detectar pre-planillas sin pagar. Falta ver una pagada |
-| Aportes en Línea, SOI, Mi Planilla, ARUS, Simple, Asopagos | Pendientes: faltan ejemplos (el procedimiento menciona otros operadores) |
+| Compensar, "PLANILLA INTEGRADA DE AUTOLIQUIDACION" | Lista para detectar pre-planillas sin pagar. Falta probar una pagada |
+| Aportes en Línea, SOI, Mi Planilla, ARUS, Simple, Asopagos | No incluidos: se puede [crear su plantilla](#agregar-un-operador) |
 
-Las planillas reales vinieron cifradas, pero 6 de 7 abrían **sin clave** (solo restringen
-copiar e imprimir). Una sí pedía clave de usuario.
+Algunos PDF cifrados abren **sin clave** (solo restringen copiar e imprimir). Otros sí la piden.

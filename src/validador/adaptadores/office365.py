@@ -1,7 +1,7 @@
-"""Adaptadores de Office 365 (Microsoft Graph). PENDIENTE DE IMPLEMENTAR.
+"""Adaptadores de Office 365 (Microsoft Graph). NO INCLUIDO: es solo un esquema (docs/STACK_MINIMO.md).
 
 El núcleo no conoce Office 365: solo recibe textos de soportes y una liquidación.
-Estos adaptadores traen y llevan los archivos. Ver docs/INSTALACION.md para los permisos.
+Estos adaptadores traen y llevan los archivos.
 
 Funciones previstas:
 - correos_nuevos(buzon): correos con asunto "seguridad social" y su adjunto PDF.

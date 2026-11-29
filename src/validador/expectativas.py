@@ -1,6 +1,6 @@
 """Carga la Base para SS del mes: una Expectativa por prestador, con la cédula como llave.
 
-Formato real (Base de octubre 2026): fila 1 con los dos bloques, fila 2 con encabezados,
+Formato compatible: fila 1 con los dos bloques, fila 2 con encabezados,
 datos desde la fila 3. Las columnas se ubican por nombre de encabezado, no por letra
 (procedimiento 3.1). Algunos encabezados traen el mes ("BASE RTTE OCTUBRE 2026") o el
 riesgo ("ARL RIESGO II"), por eso se buscan por prefijo.
@@ -88,6 +88,17 @@ def cargar_base(ruta: str | Path, columnas: dict[str, list[str]] | None = None) 
             ibc_40_base=float(ibc40) if isinstance(ibc40, (int, float)) else None,
         )
     return resultado
+
+
+def totales_de_base(ruta: str | Path) -> dict[str, int]:
+    """Filas con cédula y suma de honorarios leídas directo de la hoja, para cuadrar con el registro.
+
+    `cargar_base` deja una persona por cédula; si una cédula se repite, estos totales no coinciden.
+    """
+    hoja = load_workbook(ruta, data_only=True).worksheets[0]
+    fila_enc, pos = ubicar_columnas(hoja)
+    filas = [f for f in hoja.iter_rows(min_row=fila_enc + 1, values_only=True) if f[pos["cedula"]] not in (None, "")]
+    return {"filas": len(filas), "honorarios": sum(int(round(float(f[pos["base_rtte"]] or 0))) for f in filas)}
 
 
 def periodo_de_base(ruta: str | Path) -> str | None:

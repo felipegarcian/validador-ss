@@ -1,8 +1,10 @@
-"""Reglas del procedimiento de AZA v3.0. Datos ficticios."""
+"""Reglas del procedimiento de referencia. Datos ficticios."""
 from datetime import date
 
+import pytest
+
 from validador.esquema import Estado, Expectativa, Reglas, Soporte
-from validador.reglas import calcular_ajuste, evaluar
+from validador.reglas import calcular_ajuste, comparar_planillas, evaluar
 
 R = Reglas()
 # Honorarios ficticios: 10.437.955 -> IBC requerido 4.175.182 (40 %, al peso)
@@ -119,3 +121,28 @@ def test_calculo_del_ajuste_seccion_6():
     assert t["IBC"]["ajuste"] == 174_785
     assert t["Pensión"]["ajuste"] == round(REQ * .16) - round(4_000_397 * .16)
     assert t["Total"]["ajuste"] == t["Pensión"]["ajuste"] + t["Salud"]["ajuste"] + t["ARL"]["ajuste"]
+
+
+OTRA_FECHA = date(2026, 11, 5)
+
+
+@pytest.mark.parametrize("contada, nueva, esperado", [
+    # Con los dos números, manda el número.
+    (dict(numero_planilla="70000001", operador="SuAporte"),
+     dict(numero_planilla="No. 0070000001", operador="Otro nombre", origen_lectura="ia"), "repetida"),
+    (dict(numero_planilla="70000001"), dict(numero_planilla="70000002"), "distinta"),
+    (dict(numero_planilla="70000001"), dict(numero_planilla="70000001", **ibc(174_785)), "dudosa"),
+    (dict(numero_planilla="70000001"), dict(numero_planilla="70000001", ibc_salud=REQ + 1), "dudosa"),
+    # Si falta alguno, solo una lectura idéntica y con fecha es repetida.
+    (dict(), dict(origen_lectura="ia", nombre="Otro nombre"), "repetida"),
+    (dict(numero_planilla="sin dato"), dict(numero_planilla="sin dato"), "repetida"),
+    (dict(fecha_pago=None), dict(fecha_pago=None), "dudosa"),
+    (dict(numero_planilla="70000001"), dict(), "dudosa"),
+    (dict(), dict(fecha_pago=None), "dudosa"),
+    (dict(), dict(valor_total=1), "dudosa"),
+    (dict(), dict(fecha_pago=OTRA_FECHA), "distinta"),
+    (dict(numero_planilla="70000001"), dict(**ibc(174_785)), "distinta"),
+])
+def test_comparar_planillas(contada, nueva, esperado):
+    assert comparar_planillas(soporte(**nueva), soporte(**contada)) == esperado
+    assert comparar_planillas(soporte(**contada), soporte(**nueva)) == esperado

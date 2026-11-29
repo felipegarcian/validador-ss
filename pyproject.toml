@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "validador-ss"
-version = "0.1.0"
+version = "1.0.0"
 description = "Validador de soportes de pago de seguridad social"
 requires-python = ">=3.10"
 dependencies = [

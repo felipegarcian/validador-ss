@@ -207,13 +207,13 @@ def test_una_planilla_que_llega_despues_del_cierre_se_valida(tmp_path):
 
 
 @pytest.mark.parametrize("remitente", ["prestador01@ejemplo.com", "Otro Nombre <PRESTADOR01@ejemplo.com>"])
-def test_formato_sin_cedula_se_asigna_por_el_remitente_y_no_queda_como_no_envio(tmp_path, remitente):
+def test_formato_sin_cedula_no_se_asigna_pero_el_remitente_no_queda_como_no_envio(tmp_path, remitente):
     raiz = _carpeta(tmp_path)
     _correo(raiz / "01_Entrada", "a1", "formato nuevo sin documento", remitente)
     s = carpeta_o365.procesar(raiz, "2026-10", hoy=DESPUES)
     caso = _casos(raiz)["1000000001"]
     assert (caso["estado"], caso["codigo_error"]) == ("REVISIÓN MANUAL", "L-01")
-    assert s["estados"]["NO ENVIÓ"] == 12 and s["sin_asignar"] == 0
+    assert s["estados"]["NO ENVIÓ"] == 12 and s["sin_asignar"] == 1
     assert "1000000001-7_4-2026-10.json" not in _borradores(raiz, "7_4")
 
 

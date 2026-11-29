@@ -7,8 +7,7 @@ Power Automate hace la parte de Office 365 (ver docs/AUTOMATIZACION_O365.md):
     aprueba, lo envía desde el buzón compartido.
 El motor no necesita permisos sobre el buzón ni registrar una aplicación para arrancar.
 
-Cada ejecución es idempotente: reconstruye el mes desde todo lo recibido (68 planillas son
-pocas), así que no hay base de datos ni estado escondido. Si una ejecución falla, la
+Cada ejecución es idempotente: reconstruye el mes desde todo lo recibido, así que no hay base de datos ni estado escondido. Si una ejecución falla, la
 siguiente deja todo igual.
 
 Mes de cada entrega: lo deciden el periodo de la planilla y la fecha en que llegó (`_es_del_mes`),
@@ -26,10 +25,13 @@ la Base es de otro mes, para no decirle a alguien que no envió sin haber revisa
     03_Por_revisar/<id>/                caso sin plantilla: paquete_claude.txt
                                         la analista pega respuesta_claude.txt
     Correos/pendientes/<id>-<causal>.json   borradores para el Flujo 2
-    Correos/enviados/                   Power Automate los mueve aquí
+    Correos/enviados/ y rechazados/     Power Automate los mueve aquí
+    Correos/aprobaciones/               quién decidió y cuándo (lo escribe el Flujo 2)
     Salidas/                            Control, Base diligenciada, Formato de Ajuste,
                                         tablero_AAAA-MM.json (datos del tablero) y
                                         visor_AAAA-MM.html (tablero local)
+    Auditoria/AAAA-MM/                  registro continuo: bitácora, evidencias, Excel de consulta
+                                        y cierres sellados (auditoria.py, docs/AUDITORIA.md)
     salud.json                          última ejecución, conteos y errores
 """
 from __future__ import annotations
@@ -42,16 +44,17 @@ from datetime import date, datetime, timedelta, timezone
 from email.utils import parseaddr
 from pathlib import Path
 
-from .. import calendario
+from .. import auditoria, calendario
 from ..conciliacion import Mes
 from ..esquema import Estado, Resultado
-from ..expectativas import cargar_base, periodo_de_base
+from ..expectativas import cargar_base, periodo_de_base, totales_de_base
 from ..lectura import carril2_asistido as c2
 from ..lectura import plantillas
 from ..lectura.claves import abrir_con_clave, candidatos_clave, cedula_en_texto, identificar
-from ..salidas import archivos_aza, correos, excel_maestro, tablero, visor
+from ..salidas import archivos_empresa, correos, excel_maestro, tablero, visor
 
-CARPETAS = ["01_Entrada", "02_Procesados", "03_Por_revisar", "Correos/pendientes", "Correos/enviados", "Salidas"]
+CARPETAS = ["01_Entrada", "02_Procesados", "03_Por_revisar", "Correos/pendientes", "Correos/enviados",
+            "Correos/rechazados", "Correos/aprobaciones", "Salidas", "Auditoria"]
 COLOMBIA = timezone(timedelta(hours=-5))  # el corte es por fecha de Colombia, sin importar el equipo
 
 
@@ -174,8 +177,11 @@ def procesar(raiz: str | Path, periodo: str, hoy: date | None = None) -> dict:
         salud["errores"].append({"codigo": "I-02", "detalle": "No hay Base para SS en la carpeta."})
         _guardar(raiz / "salud.json", salud)
         return salud
+    datos_base = base.read_bytes()  # la evidencia es la Base que se usó, aunque la cambien durante la ejecución
     exps = cargar_base(base)
+    info_base = {"periodo": periodo_de_base(base), **totales_de_base(base)}
     mes = Mes(periodo=periodo, expectativas=exps)
+    rastro = auditoria.Rastro()
     anterior = calendario.mes_anterior(*map(int, periodo.split("-")))
     en_espera: set[str] = set()  # entregas que esperan a que se procese su mes
     for adjunto, meta in _entradas(raiz):
@@ -211,12 +217,22 @@ def procesar(raiz: str | Path, periodo: str, hoy: date | None = None) -> dict:
                 continue
 
             # 2. Aplicarla a este mes.
+            antes = dict(mes.estados)
             if soporte:
                 if problemas is not None:  # la leyó Claude y la respuesta pasó las validaciones
                     salud["leidos_por_ia"] += 1
                     (caso / "problemas.txt").unlink(missing_ok=True)
-                cedula, resultado = mes.recibir(soporte, recibido, remitente, es_ajuste)
+                cedula, resultado = mes.recibir(soporte, recibido, remitente, es_ajuste, correo)
+                confirmada = cedula
+                if confirmada is None:  # no se sabe de quién es: lo resuelve una persona
+                    salud["por_revisar"] += 1
+                    caso.mkdir(exist_ok=True)
+                    (caso / "motivo.txt").write_text(resultado.motivo, encoding="utf-8")
+                elif (caso / "motivo.txt").exists():
+                    (caso / "motivo.txt").unlink()  # ya se confirmó; el motivo anterior sigue en la auditoría
             else:
+                # Sin leer el documento no hay identidad: el remitente o una cédula suelta no la confirman.
+                confirmada = None
                 salud["por_revisar"] += 1
                 caso.mkdir(exist_ok=True)
                 if texto is not None:
@@ -235,10 +251,10 @@ def procesar(raiz: str | Path, periodo: str, hoy: date | None = None) -> dict:
                             estado=Estado.REVISION_MANUAL, codigo_error="L-02",
                             motivo="El PDF no abre. Pide al prestador el archivo original del operador.")
                     (caso / "motivo.txt").write_text(resultado.motivo, encoding="utf-8")
-            if cedula is None and de_quien:
-                mes.dejar_en_revision(de_quien, resultado, recibido, adjunto.name)
-            elif cedula is None:
+            if confirmada is None:
                 salud["sin_asignar"] += 1
+                if de_quien:  # envió algo: no puede quedar como NO ENVIÓ, aunque el archivo no sea suyo
+                    mes.dejar_en_revision(de_quien, resultado, recibido, adjunto.name)
             salud["procesados"] += 1
             if nueva:
                 datos = adjunto.with_suffix(".json")
@@ -248,20 +264,40 @@ def procesar(raiz: str | Path, periodo: str, hoy: date | None = None) -> dict:
                 salud["nuevos"] += 1
             elif leido == tocaba == periodo != procesado_en:
                 _guardar(adjunto.with_suffix(".json"), {**meta, "periodo_proceso": periodo})
+            rastro.agregar(auditoria.Entrega(
+                id=ident, archivo=raiz / "02_Procesados" / adjunto.name, caso=caso, cedula=confirmada,
+                resultado=resultado, recibido=recibido, remitente=meta.get("remitente") or "", soporte=soporte),
+                antes, mes)
         except Exception as e:  # un archivo malo no detiene el mes
             salud["errores"].append({"codigo": "L-02", "archivo": adjunto.name, "detalle": str(e),
                                      "traza": traceback.format_exc(limit=2)})
     _cerrar(raiz, base, mes, hoy, salud, en_espera)
-    _salidas(raiz, base, mes, salud)
+    salidas: list[Path] = []
+    try:
+        salidas = _salidas(raiz, base, mes, salud)
+    except PermissionError as e:  # alguien tiene abierto un Excel: el registro sigue y la próxima lo reintenta
+        salud["errores"].append({"codigo": "S-02", "detalle": f"No se pudo escribir {Path(e.filename or '').name}: "
+                                                              "ciérralo; se reintenta en la próxima ejecución."})
+    try:
+        auditoria.registrar(raiz, base, datos_base, info_base, mes, rastro, salud, en_espera, salidas,
+                            datetime.now(COLOMBIA))
+    except Exception as e:  # no detiene el proceso, pero se avisa
+        salud["auditoria"] = {"estado": "con error"}
+        salud["errores"].append({"codigo": "A-01", "detalle": str(e), "traza": traceback.format_exc(limit=3)})
     _guardar(raiz / "salud.json", salud)
     return salud
 
 
-def _salidas(raiz: Path, base: Path, mes: Mes, salud: dict) -> None:
+def _salidas(raiz: Path, base: Path, mes: Mes, salud: dict) -> list[Path]:
+    """Escribe las salidas y devuelve los Excel de esta ejecución."""
+    salud["estados"] = mes.resumen()
+    salud["habilitados"] = sum(1 for r in mes.estados.values() if r.habilita)
     sal = raiz / "Salidas"
-    excel_maestro.escribir(mes, sal / f"Control_SS_{mes.periodo}.xlsx")
-    archivos_aza.escribir_base(base, mes, sal / f"{base.stem} (diligenciada).xlsx")
-    archivos_aza.escribir_formato_ajuste(mes, sal / f"Formato Ajuste Seguridad social {mes.periodo}.xlsx")
+    libros = [
+        excel_maestro.escribir(mes, sal / f"Control_SS_{mes.periodo}.xlsx"),
+        archivos_empresa.escribir_base(base, mes, sal / f"{base.stem} (diligenciada).xlsx"),
+        # Sin pendientes no se escribe: el que quede de antes ya no es de este estado.
+        archivos_empresa.escribir_formato_ajuste(mes, sal / f"Formato Ajuste Seguridad social {mes.periodo}.xlsx")]
     ruta_tablero = tablero.escribir(mes, sal / f"tablero_{mes.periodo}.json")  # docs/TABLERO.md
     ya = {p.stem for p in (raiz / "Correos").rglob("*.json")}
     for b in correos.borradores(mes):
@@ -271,12 +307,12 @@ def _salidas(raiz: Path, base: Path, mes: Mes, salud: dict) -> None:
         if nombre not in ya:
             _guardar(raiz / "Correos" / "pendientes" / f"{nombre}.json", b)
     visor.escribir(ruta_tablero)  # al final: si falla, los borradores ya quedaron
-    salud["estados"] = mes.resumen()
-    salud["habilitados"] = sum(1 for r in mes.estados.values() if r.habilita)
+    return [p for p in libros if p]
 
 
 def _guardar(ruta: Path, datos: dict) -> None:
-    ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    # Un asunto puede traer un emoji cortado, que no existe en UTF-8: se reemplaza por «?».
+    ruta.write_text(json.dumps(datos, ensure_ascii=False, indent=1, default=str), encoding="utf-8", errors="replace")
 
 
 def main() -> None:
