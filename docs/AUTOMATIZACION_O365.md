@@ -1,5 +1,7 @@
 # Disparadores automáticos con Power Automate
 
+Esta guía es solo para el [stack compatible](STACK_MINIMO.md). Otras plataformas no están incluidas.
+
 Objetivo: usar Office 365 sin registrar aplicaciones ni dar permisos de Graph al motor.
 Power Automate, que viene con Office 365 en los planes
 empresariales, mueve los correos y los archivos; el motor solo lee y escribe una carpeta.
@@ -304,5 +306,5 @@ quién es. **Antes de aprobar los 7.4:**
 3. La primera vez que corra con un mes vencido, pueden llegar muchas aprobaciones juntas: una
    por cada persona que no envió.
 
-Cuando la empresa quiera quitar el equipo de en medio, el mismo motor se puede llevar a Azure
-Functions o a la API de Graph (docs/INSTALACION.md). Los flujos 2 y 3 no cambian.
+Usar el motor sin un equipo Windows, por ejemplo con Azure Functions o Microsoft Graph,
+[no está incluido](STACK_MINIMO.md#otros-stacks-no-incluidos).

@@ -13,13 +13,13 @@
   <a href="https://github.com/felipegarcian/validador-ss/actions/workflows/pruebas.yml"><img src="https://github.com/felipegarcian/validador-ss/actions/workflows/pruebas.yml/badge.svg?branch=main" alt="Estado de las pruebas en main"></a>
 </p>
 
-Inspector Pila compara las planillas de seguridad social con la Base mensual. Genera un Excel maestro, los archivos de la empresa diligenciados, un tablero, un registro de auditoría y borradores de correo para revisión. Hace parte del reto **Validación de soportes de pago de seguridad social** de **Inteligencia artificial**.
+Inspector Pila compara las planillas de seguridad social con la Base mensual. Genera un Excel maestro, una copia diligenciada de la Base, el formato de ajuste, un tablero, un registro de auditoría y borradores de correo para revisión. Hace parte del reto **Validación de soportes de pago de seguridad social** de **Inteligencia artificial**.
 
 - **Las reglas deciden.** El código determinista calcula los estados y las cifras. Claude solo ayuda a leer formatos nuevos; las mismas reglas validan lo que lee.
 - **Las personas aprueban.** El motor y el tablero no envían correos: solo preparan borradores.
 - **Todo queda registrado.** En cada ejecución del adaptador de carpeta se guardan los cambios y las evidencias, con enlaces para abrirlas. La Base original no se modifica.
 
-> **Estado del proyecto (v1.0.0):** el motor, los borradores, el tablero local, el cierre de mes y el registro de auditoría funcionan con datos ficticios. La lectura con Claude (carril 2) funciona sin API, copiando y pegando con una guía. Falta probar con PDF reales y Power Automate, montar los flujos en el tenant de la empresa y crear la página de SharePoint.
+> **Estado del proyecto (v1.0.0):** el motor, los borradores, el tablero local, el cierre de mes y el registro de auditoría funcionan con datos ficticios. La lectura con Claude (carril 2) funciona sin API, copiando y pegando con una guía. **Se puede instalar y probar hoy con el [stack compatible](#stack-compatible), pero todavía no puede recibir correos reales.** Falta conectar el Flujo 1, montar y probar los flujos de Power Automate, probar con PDF reales y crear la página de SharePoint.
 
 ## Tabla de contenido
 
@@ -28,7 +28,7 @@ Inspector Pila compara las planillas de seguridad social con la Base mensual. Ge
 - [Equipo](#equipo)
 - [Flujo general](#flujo-general)
 - [Funcionalidades y estado](#funcionalidades-y-estado)
-- [Requisitos y stack mínimo](#requisitos-y-stack-mínimo)
+- [Stack compatible](#stack-compatible)
 - [Instalación y uso](#instalación-y-uso)
 - [Configuración](#configuración)
 - [Identidad visual](#identidad-visual)
@@ -89,7 +89,7 @@ python -m validador.demo_auditoria
 
 ## Flujo general
 
-El diagrama resume el proceso previsto. El motor, los borradores y el tablero local ya funcionan con datos ficticios. Los flujos de Power Automate, incluidos la recepción, la aprobación y el envío de correos, están documentados y faltan por montar en la empresa.
+El diagrama resume el proceso previsto. El motor, los borradores y el tablero local ya funcionan con datos ficticios. Los flujos de Power Automate, incluidos la recepción, la aprobación y el envío de correos, están documentados, pero falta montarlos y probarlos. El Flujo 1 todavía no se puede activar.
 
 ```mermaid
 flowchart TD
@@ -135,22 +135,23 @@ Lo que se lee con ayuda de Claude (carril 2) vuelve a pasar por las mismas regla
 | Lectura de planillas mediante plantillas | SuAporte y Compensar en Python; nuevas plantillas en YAML (`plantillas_operador/`) que Claude propone y TI prueba con `scripts/probar_plantilla.py` |
 | Apertura de PDF con contraseña y orden de claves | Implementado; el orden de claves tiene pruebas automáticas y falta la prueba con PDF reales en el adaptador de carpeta |
 | Excel maestro y borradores de correo | Funcionan en local |
-| Inspección asistida por Claude (carril 2) | Implementada sin API: paquete con datos personales tapados para el Claude de la empresa ([guía](docs/CARRIL2_CLAUDE.md)) |
+| Inspección asistida por Claude (carril 2) | Implementada sin API: paquete con datos personales tapados para un plan de Claude para organizaciones ([guía](docs/CARRIL2_CLAUDE.md)) |
 | Cierre y cambio de mes en el adaptador de carpeta | Implementado y probado con datos ficticios: NO ENVIÓ, borradores 7.4 y control de entregas de otro mes ([guía](docs/AUTOMATIZACION_O365.md#cierre-del-mes)) |
 | Registro de auditoría, controles y cierres sellados | Implementado y probado con datos ficticios en el adaptador de carpeta ([guía](docs/AUDITORIA.md)). Falta registrar las aprobaciones con el Flujo 2 y revisar los archivos en Excel |
+| Identidad del documento | Implementado y probado con datos ficticios: si el remitente figura como otra persona o no se confirma la cédula, la entrega queda sin asignar y en revisión (I-01 o I-03). Falta comparar el nombre del documento y reforzar la identidad en el carril 2 |
 | Planillas reenviadas | Implementado y probado con datos ficticios: una repetida no se suma y las dudas pasan a revisión manual (R-03) ([detalles](docs/AUDITORIA.md#planillas-reenviadas)). Falta comprobar con PDF reales que cada ajuste trae su propio número |
-| Integración con Office 365 | Adaptador de carpeta implementado; flujos de Power Automate documentados, pendientes de montar en la empresa ([guía](docs/AUTOMATIZACION_O365.md)) |
+| Integración con Office 365 | Adaptador de carpeta implementado; flujos de Power Automate documentados, pendientes de montar y probar. El Flujo 1 aún no se puede activar ([guía](docs/AUTOMATIZACION_O365.md)) |
 | Datos del tablero (`tablero_AAAA-MM.json`) y verificador de cifras | Implementado y probado; el adaptador de carpeta lo deja en `Salidas/` |
 | Tablero local Inspector Pila (`visor_AAAA-MM.html`, sin conexión) | Implementado: Dirección, Gestión Humana, Contabilidad y Reglas. Para verlo: `python -m validador.demo_tablero --abrir`. La página de SharePoint sigue pendiente |
 | Aprobación de correos | Se hará en Teams (Flujo 2, por montar); el tablero local sirve para revisar los borradores y no envía; estrategia y paso a paso en [docs/TABLERO.md](docs/TABLERO.md) |
 
 La validación se realiza con reglas deterministas. Para saber qué valores usó el motor, consulta la vista «Reglas y plantillas» del tablero.
 
-## Requisitos y stack mínimo
+## Stack compatible
 
-Para **implementarlo en una empresa** se necesita, como mínimo:
+Inspector Pila está diseñado para empresas que ya tienen este stack. El motor se puede instalar y probar hoy con datos ficticios, **pero la recepción de correos reales aún no se puede activar** ([estado de cada componente](docs/STACK_MINIMO.md#qué-se-puede-instalar-hoy)).
 
-| Componente | Mínimo |
+| Componente | Stack compatible |
 |---|---|
 | Correo y archivos | Microsoft 365 con Exchange Online (buzón compartido), SharePoint Online y OneDrive |
 | Automatización | Power Automate con conectores estándar, y Aprobaciones en Teams o por correo |
@@ -159,7 +160,9 @@ Para **implementarlo en una empresa** se necesita, como mínimo:
 | Consulta | Excel u otro programa compatible con `.xlsx`, y un navegador actualizado |
 | Proceso | Base mensual compatible, planillas PDF con texto, reglas revisadas y responsables definidos |
 
-El diseño no usa conectores prémium, servidor de base de datos, Azure ni la API de Claude. Las licencias, los formatos y la lista para decidir si se puede implementar están en [docs/STACK_MINIMO.md](docs/STACK_MINIMO.md).
+El diseño no usa conectores prémium, servidor de base de datos, Azure ni la API de Claude.
+
+**Otros stacks no están incluidos.** Se puede evaluar una adaptación para Google Workspace, servidores propios, otra nube u otros sistemas, pero sería un proyecto aparte, con su propio desarrollo, pruebas y soporte. La lista completa, las licencias y los requisitos están en [docs/STACK_MINIMO.md](docs/STACK_MINIMO.md).
 
 Para **probarlo en tu equipo**:
 
@@ -198,7 +201,7 @@ pytest -q
 python -m validador.demo
 ```
 
-`validador.demo` usa 14 prestadores ficticios con distintos casos. Crea en `demo_salida/` la Base de ejemplo, el Excel maestro, los datos y el tablero. `validador.demo_tablero` crea tres meses con 68 prestadores ficticios. Git excluye la carpeta de salida.
+`validador.demo` usa 14 prestadores ficticios con distintos casos. Crea en `demo_salida/` la Base de ejemplo, el Excel maestro, los datos y el tablero. `validador.demo_tablero` crea tres meses con datos ficticios. Git excluye la carpeta de salida.
 
 Para instalar también las dependencias opcionales de lectura de PDF:
 
@@ -260,7 +263,7 @@ tests/                Pruebas automáticas con datos ficticios
 - La Base para SS original no se sobrescribe: el proceso genera una copia diligenciada.
 - El tablero generado con datos reales incluye nombres, cédulas, correos y honorarios. No lo publiques y limita el acceso a `Salidas/`.
 - `Auditoria/` guarda copias de las planillas y otros datos personales. Necesita sus propios permisos ([guía](docs/AUDITORIA.md#permisos-y-conservación)).
-- El repositorio no debe incluir el nombre ni otros datos que identifiquen a la empresa donde se implementa.
+- El repositorio no debe incluir el nombre ni otros datos que identifiquen a una empresa donde se implementa, incluida su infraestructura.
 - Las capturas de la documentación deben usar solo datos de las demos.
 - Los correos son borradores. Power Automate solo los enviará después de la aprobación humana.
 
@@ -278,12 +281,12 @@ Este proyecto se distribuye bajo la licencia [MIT](LICENSE).
 
 ## Documentación
 
-- [Stack tecnológico mínimo](docs/STACK_MINIMO.md)
+- [Stack compatible](docs/STACK_MINIMO.md)
 - [Registro de auditoría](docs/AUDITORIA.md)
-- [Instalación en la infraestructura de la empresa](docs/INSTALACION.md)
+- [Instalación en el stack compatible](docs/INSTALACION.md)
 - [Plan de pruebas](docs/PRUEBAS.md)
 - [Operación y soporte](docs/OPERACION.md)
-- [Carril 2 con el Claude de la empresa](docs/CARRIL2_CLAUDE.md)
+- [Carril 2 con Claude, sin API](docs/CARRIL2_CLAUDE.md)
 - [Disparadores automáticos con Power Automate](docs/AUTOMATIZACION_O365.md)
 - [Guía para plantillas de operadores](plantillas_operador/README.md)
 - [Tablero y Claude: estrategia e implementación](docs/TABLERO.md)

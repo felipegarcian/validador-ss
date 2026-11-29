@@ -1,4 +1,4 @@
-"""Reglas del procedimiento de la empresa v3.0. Datos ficticios."""
+"""Reglas del procedimiento de referencia. Datos ficticios."""
 from datetime import date
 
 import pytest

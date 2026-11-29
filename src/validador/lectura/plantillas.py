@@ -3,10 +3,10 @@
 Cada plantilla reconoce el texto de un operador y devuelve un Soporte. Si ninguna lo
 reconoce, el proceso sigue por el carril 2 (Claude) o va a REVISIÓN MANUAL.
 
-Formatos vistos en los insumos de la empresa (noviembre 2026):
-  - SuAporte / Enlace Operativo, "AUTOLIQUIDACION CONSOLIDADA": el más común.
+Formatos compatibles:
+  - SuAporte / Enlace Operativo, "AUTOLIQUIDACION CONSOLIDADA".
   - Enlace Operativo, "Información de la Planilla Pagada": comprobante de pago sin IBC.
-  - Compensar, "PLANILLA INTEGRADA DE AUTOLIQUIDACION": vino una pre-planilla sin pagar.
+  - Compensar, "PLANILLA INTEGRADA DE AUTOLIQUIDACION": incluye pre-planillas sin pagar.
 Las pruebas usan textos ficticios con la misma estructura (tests/fixtures).
 """
 from __future__ import annotations

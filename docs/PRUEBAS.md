@@ -38,7 +38,7 @@ GitHub las corre en cada cambio (`.github/workflows/pruebas.yml`).
 `python -m validador.demo` genera 14 prestadores ficticios con un caso de cada tipo y
 verifica a la vista que cada uno cae en el estado correcto.
 
-`python -m validador.demo_tablero --abrir` genera tres meses con 68 prestadores ficticios para
+`python -m validador.demo_tablero --abrir` genera tres meses con datos ficticios para
 revisar el tablero. La interacción se revisa a mano; pytest no abre un navegador:
 
 - [ ] Al tocar una tarjeta o un tramo de la barra cambia la lista de personas.
@@ -55,13 +55,13 @@ Los enlaces y el formato se revisan a mano, porque pytest no abre Excel:
 - [ ] Los enlaces abren la evidencia desde la carpeta sincronizada.
 - [ ] El acta cabe en una página y tiene espacio para firmar.
 
-## Nivel 3: prueba con meses históricos (pendiente, requiere a la empresa)
+## Nivel 3: prueba con meses históricos (pendiente en cada empresa)
 
 1. La empresa crea un buzón de pruebas en su Office 365.
 2. Gestión Humana reenvía allí, como adjunto, los correos de dos o tres meses cerrados.
 3. Contabilidad deja las liquidaciones de esos meses en una carpeta de prueba.
 4. El sistema procesa en modo sombra: no escribe a nadie.
-5. Se compara con lo que decidió la auxiliar en su momento.
+5. Se compara con lo que decidió en su momento quien revisó las planillas.
 
 Métrica: soportes con todos los campos correctos sobre el total.
 

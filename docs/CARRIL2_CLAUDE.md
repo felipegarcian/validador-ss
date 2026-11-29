@@ -1,19 +1,21 @@
-# Carril 2 con el Claude que la empresa ya tiene
+# Carril 2 con Claude, sin API
 
 Cuando llega una planilla de un formato que ninguna plantilla conoce, el sistema no se
-detiene ni adivina: prepara un paquete para que Claude la lea. No se necesita API ni
-contrato nuevo; se usa el plan de Claude que la empresa ya tiene.
+detiene ni adivina: prepara un paquete para que Claude la lea. No necesita API, pero sí un plan de
+Claude para organizaciones con uso de datos aprobado. **Es opcional y el plan no está incluido:** sin
+él, esos casos quedan en revisión manual.
 
 ## Configuración, una sola vez (10 minutos)
 
 1. En Claude, crea un proyecto llamado **Validador SS · Carril 2**.
 2. En las instrucciones del proyecto pega el texto del recuadro de abajo.
-3. Sube como conocimiento del proyecto el *Procedimiento de Validación de Seguridad Social*
+3. Sube como conocimiento del proyecto el *Procedimiento de Validación de Seguridad Social* de tu empresa,
+   si su uso está aprobado
    (para que Claude entienda los términos). No subas la Base ni planillas.
 4. Comparte el proyecto con la analista de Gestión Humana y con TI.
 
 ```
-Eres el asistente de lectura del Validador de seguridad social de la empresa.
+Eres el asistente de lectura del Validador de seguridad social.
 Vas a recibir el texto de planillas PILA con los datos personales tapados ([CEDULA],
 [NOMBRE], [CORREO]...). Tu trabajo es transcribir campos, no decidir.
 - Responde siempre y solo con un bloque ```json con las claves que pide el mensaje.

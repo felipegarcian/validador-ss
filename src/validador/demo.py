@@ -1,7 +1,7 @@
 """Demo de punta a punta con datos ficticios:  python -m validador.demo [carpeta]
 
-Genera una Base con el formato de la empresa y planillas ficticias con la estructura de
-SuAporte (el operador más común en los insumos), con casos sembrados de cada estado.
+Genera una Base con el formato compatible y planillas ficticias con la estructura de
+SuAporte, con casos sembrados de cada estado.
 Ningún nombre, cédula ni valor corresponde a una persona real.
 """
 from __future__ import annotations
@@ -56,7 +56,7 @@ Página 1 de 1
 
 
 def generar(raiz: Path, n: int = 14) -> Path:
-    """Base ficticia con el formato de la empresa y un buzón de correos con casos sembrados."""
+    """Base ficticia con el formato compatible y un buzón de correos con casos sembrados."""
     (raiz / "buzon").mkdir(parents=True, exist_ok=True)
     libro = Workbook()
     hoja = libro.active

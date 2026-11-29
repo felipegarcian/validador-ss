@@ -1,10 +1,9 @@
-"""Escribe en los archivos que la empresa ya usa, con su mismo formato.
+"""Escribe la Base diligenciada y el formato de ajuste.
 
 - Base para SS: llena IBC PAGADO, NUEVO PENSION, NUEVO SALUD y ESTADO (procedimiento 3.1 y 5).
   Siempre sobre una COPIA; el original no se toca.
 - Formato Ajuste Seguridad Social: un bloque por prestador en PENDIENTE AJUSTE (sección 6), con
-  fórmulas completas y el texto del riesgo correcto (el formato actual trae fijo "riesgo II (1.044)"
-  y un bloque sin la fila de pensión).
+  fórmulas completas y el texto y la tarifa del riesgo de cada persona.
 """
 from __future__ import annotations
 

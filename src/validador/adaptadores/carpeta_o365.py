@@ -7,8 +7,7 @@ Power Automate hace la parte de Office 365 (ver docs/AUTOMATIZACION_O365.md):
     aprueba, lo envía desde el buzón compartido.
 El motor no necesita permisos sobre el buzón ni registrar una aplicación para arrancar.
 
-Cada ejecución es idempotente: reconstruye el mes desde todo lo recibido (68 planillas son
-pocas), así que no hay base de datos ni estado escondido. Si una ejecución falla, la
+Cada ejecución es idempotente: reconstruye el mes desde todo lo recibido, así que no hay base de datos ni estado escondido. Si una ejecución falla, la
 siguiente deja todo igual.
 
 Mes de cada entrega: lo deciden el periodo de la planilla y la fecha en que llegó (`_es_del_mes`),

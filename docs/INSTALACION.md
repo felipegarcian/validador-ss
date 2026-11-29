@@ -1,90 +1,69 @@
-# Instalación en la infraestructura de la empresa
+# Instalación en el stack compatible
 
-Estado: plan. La conexión a Office 365 todavía no está programada; este documento define
-qué necesita TI y en qué orden. Los pasos de permisos deben verificarse contra la
-documentación vigente de Microsoft antes de ejecutarlos.
+Esta guía es solo para el [stack compatible](STACK_MINIMO.md): Microsoft 365, Power Automate y un
+equipo Windows con Python. Usa el adaptador de carpeta y **no necesita registrar una aplicación ni
+usar Microsoft Graph o Azure**. [Otros stacks no están incluidos](STACK_MINIMO.md#otros-stacks-no-incluidos).
 
-Antes de empezar, revisa el [stack tecnológico mínimo](STACK_MINIMO.md). La v1 usa el adaptador de
-carpeta y Power Automate ([AUTOMATIZACION_O365.md](AUTOMATIZACION_O365.md)). **Esa opción no necesita
-registrar una aplicación:** los pasos 3 a 5 de esta guía son para una conexión futura con Microsoft Graph.
+> **Hoy se puede instalar y probar con datos ficticios (parte A).** No uses correos ni datos reales:
+> el [Flujo 1](AUTOMATIZACION_O365.md#flujo-1--recibir-planillas) todavía no se puede activar.
 
-## Quién se necesita
+## Parte A: instalar y probar hoy
 
-Una persona, interna o proveedor, con permisos de administrador de aplicaciones en Entra ID,
-de Exchange y de SharePoint.
-
-## Paso a paso
-
-1. **Buzón compartido.** Crear o elegir el buzón de seguridad social. Crear las carpetas
-   `Procesados` y `Por revisar`.
-2. **Biblioteca de SharePoint.** Crear la biblioteca «Seguridad Social» con las carpetas
-   `00_Configuracion/` y `01_Entrada/`. Las carpetas por mes las crea el sistema.
-3. **Registro de la aplicación.** Registrar la aplicación en Entra ID. Guardar el identificador
-   del inquilino, el de la aplicación y su credencial.
-4. **Correo, solo ese buzón.** Dar a la aplicación acceso de lectura y escritura únicamente
-   sobre el buzón compartido, con el control de acceso por roles para aplicaciones de
-   Exchange Online. Referencia: https://learn.microsoft.com/graph/auth-limit-mailbox-access
-5. **SharePoint, solo ese sitio.** Dar a la aplicación el permiso `Sites.Selected` y conceder
-   lectura y escritura únicamente sobre el sitio de seguridad social.
-6. **Motor.** Instalar el motor (ver opciones abajo) y completar `.env` a partir de `.env.example`.
-7. **Prueba de humo.** Correr `pytest -q` y `python -m validador.demo` en el equipo de destino.
-8. **Modo sombra.** Un mes procesando en paralelo, sin enviar correos, comparando contra lo
-   que valida Gestión Humana.
-9. **Activación.** Habilitar los borradores y el tablero.
-
-## Dónde corre el motor
-
-| | Azure Functions con temporizador | Equipo Windows con tarea programada |
-|---|---|---|
-| Requiere | Suscripción de Azure | Un equipo siempre encendido |
-| Credenciales | Azure Key Vault | Variables de entorno del equipo |
-| Mantenimiento | Bajo | Actualizaciones y reinicios |
-| Cuándo elegirla | Ya tienen Azure | No tienen Azure y quieren empezar |
-
-### Instalación en un equipo Windows
+Se necesita una persona que pueda instalar programas en el equipo. No hacen falta permisos de
+administrador de Microsoft 365.
 
 ```powershell
-git clone <url del repositorio> C:\validador-ss
+git clone https://github.com/felipegarcian/validador-ss.git C:\validador-ss
 cd C:\validador-ss
 python -m venv .venv
-.venv\Scripts\activate
-pip install -e ".[pdf]"
-copy .env.example .env    # completar los valores
+.venv\Scripts\Activate.ps1
+pip install -e ".[dev,pdf]"
 pytest -q
+python -m validador.demo
+python -m validador.demo_auditoria
 ```
 
-Después, crear una tarea en el Programador de tareas que ejecute el motor cada 15 minutos
-con la cuenta de servicio.
+- [ ] Las pruebas pasan y las dos demos terminan sin errores.
+- [ ] `demo_auditoria` muestra «sin cambios».
+- [ ] Se abrieron en Excel el registro y un cierre, y funcionan los enlaces.
+- [ ] El tablero local abre con `python -m validador.demo_tablero --abrir`.
 
-## Tablero
+La instalación no usa `.env`: sus variables son para integraciones que no están incluidas.
 
-Se entra con la cuenta de correo de la empresa. Roles: Dirección (consulta), Gestión Humana
-(aprueba correos y atiende el carril 2), Contabilidad (consulta habilitados) y Administrador
-(reglas y plantillas). Los correos se aprueban y envían con el Flujo 2 de Power Automate
-([AUTOMATIZACION_O365.md](AUTOMATIZACION_O365.md)), así que el motor no necesita permiso de envío.
-El motor deja `Salidas/tablero_AAAA-MM.json` en cada ejecución; un Flujo 4 lo publica en listas
-de SharePoint para una página por rol (v1) y más adelante en Power Apps (v2). Arquitectura,
-roles y paso a paso en [TABLERO.md](TABLERO.md).
+## Parte B: preparar el uso real
 
-## Carril 2: Claude
+**Empieza después de que se implemente el Flujo 1 en el motor.** TI necesita permisos para
+administrar Exchange, SharePoint, Power Automate y grupos de Entra ID. Prueba todo con datos
+ficticios antes de usar datos reales.
 
-Funciona sin API con el plan de Claude que la empresa ya tiene: el motor arma un paquete con los
-datos personales tapados y la analista lo pega en el proyecto de Claude
-([CARRIL2_CLAUDE.md](CARRIL2_CLAUDE.md)). La variante con API (`CLAUDE_HABILITADO=1` y
-`ANTHROPIC_API_KEY`) sigue apagada por defecto y requiere aprobación de la empresa.
-Los usos de Claude en el tablero (resumen del mes y explicación de casos, sin datos personales)
-se describen en [TABLERO.md](TABLERO.md), sección 5.
+1. **Licencias y responsables.** Confirmar los [requisitos](STACK_MINIMO.md#requisitos) con TI y
+   las áreas que usarán el sistema.
+2. **Buzón y biblioteca.** Crear el buzón compartido y las carpetas de
+   [AUTOMATIZACION_O365.md](AUTOMATIZACION_O365.md). Crear la carpeta «Procesados» en el buzón.
+3. **Permisos.** Dar a cada grupo solo el acceso que necesita. `Auditoria/` tiene sus
+   [propios permisos](AUDITORIA.md#permisos-y-conservación).
+4. **Sincronización.** Iniciar sesión en OneDrive con la cuenta de servicio y elegir **Mantener
+   siempre en este dispositivo**.
+5. **Motor.** Crear una tarea en el Programador de tareas que ejecute cada 10 minutos, con la cuenta
+   de servicio, el comando de [El motor](AUTOMATIZACION_O365.md#el-motor). Usar el Python de `.venv` y
+   no permitir dos ejecuciones a la vez.
+6. **Flujos.** Montarlos con una cuenta administrada por la empresa y completar las
+   [pruebas del Flujo 1](AUTOMATIZACION_O365.md#pruebas-antes-de-activarlo). Comprobar también que
+   los borradores sincronizados activan el Flujo 2; si no, hay que corregirlo antes de usarlo.
+7. **Mes en paralelo.** Procesar un mes **sin activar el Flujo 2** y comparar los resultados.
+   Antes de usar datos reales, la empresa aprueba su tratamiento, los accesos y la retención.
+8. **Activación.** Solo cuando esté completa la
+   [lista para usarlo con datos reales](STACK_MINIMO.md#lista-para-usarlo-con-datos-reales).
 
-## Lo que la instalación no pide
+## Componentes opcionales
 
-Acceso a otros buzones, permisos sobre todo SharePoint, ni cuentas personales.
+- **Tablero:** el local está incluido, pero sus pestañas no son permisos. La página de SharePoint es
+  una [propuesta](TABLERO.md) y no está incluida.
+- **Carril 2:** necesita un plan de Claude para organizaciones con uso de datos aprobado
+  ([guía](CARRIL2_CLAUDE.md)). La variante con API no está incluida.
 
-## Lista de verificación
+## Lo que esta instalación no pide
 
-- [ ] El motor lee solo el buzón compartido; un intento sobre otro buzón falla.
-- [ ] El motor escribe solo en el sitio de seguridad social.
-- [ ] `.env` no está en el repositorio ni en carpetas compartidas.
-- [ ] La credencial tiene fecha de vencimiento anotada en el calendario de TI.
-- [ ] La demo corre de punta a punta en el equipo de destino.
-- [ ] `python -m validador.demo_auditoria` termina sin cambios detectados.
-- [ ] Los permisos de `Auditoria/` son los de [AUDITORIA.md](AUDITORIA.md#permisos-y-conservación).
+Permisos de aplicación en Microsoft Graph, acceso del motor al buzón, acceso a otros buzones o a
+todo SharePoint, ni credenciales guardadas en el repositorio. Las conexiones de Power Automate usan
+los permisos de su cuenta: limítalos al buzón y a la biblioteca de este proceso.

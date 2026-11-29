@@ -1,7 +1,7 @@
 """PDF con contraseña: la clave suele ser la cédula de la persona.
 
-En los insumos revisados, 6 de 7 PDF venían cifrados pero abrían sin clave (solo
-restricciones de impresión/copia). Por eso se prueba primero sin clave.
+Algunos PDF vienen cifrados pero abren sin clave (solo restricciones de
+impresión/copia). Por eso se prueba primero sin clave.
 
 Orden de prueba:
 0. Sin clave.

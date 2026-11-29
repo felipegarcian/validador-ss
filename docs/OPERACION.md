@@ -7,7 +7,7 @@
 | 0 | El sistema | Detecta, clasifica y deja rastro en la bitácora | Inmediato |
 | 1 | Gestión Humana con Claude | Casos de negocio y revisión manual | El mismo día |
 | 2 | TI con Claude Code | Errores de lectura o de sistema que se repiten | 2 días hábiles |
-| 3 | Consultores | Cambios de reglas o de arquitectura | Según acuerdo |
+| 3 | Consultores | Cambios de reglas o adaptaciones a otro stack ([no incluidas](STACK_MINIMO.md#otros-stacks-no-incluidos)) | Según acuerdo |
 
 ## Catálogo de errores
 
@@ -33,12 +33,12 @@
 - Cierre del mes: `cierre`, `sin_asignar` y `en_espera` en `salud.json` ([qué hacer](AUTOMATIZACION_O365.md#cierre-del-mes)).
 - Registro de auditoría: `auditoria.estado` debe decir «al día» ([guía](AUDITORIA.md)).
 - Alertas: A-01 o A-02; cierre aplazado; más de un día sin ejecución; falla de permisos; más de 10 casos en revisión.
-- Vencimiento de la credencial de la aplicación.
+- Vencimiento de las conexiones de Power Automate y de la cuenta de servicio.
 
 ## Cómo pedir ayuda a Claude sin exponer datos
 
 Compartir el código de error y el texto del motivo. No compartir el PDF ni la fila del
-prestador, salvo que la empresa lo haya aprobado para su plan de Claude.
+prestador, salvo que tu empresa lo haya aprobado para su plan de Claude.
 
 ## Agregar un operador nuevo
 

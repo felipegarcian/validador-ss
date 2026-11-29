@@ -1,6 +1,6 @@
 """Carga la Base para SS del mes: una Expectativa por prestador, con la cédula como llave.
 
-Formato real (Base de octubre 2026): fila 1 con los dos bloques, fila 2 con encabezados,
+Formato compatible: fila 1 con los dos bloques, fila 2 con encabezados,
 datos desde la fila 3. Las columnas se ubican por nombre de encabezado, no por letra
 (procedimiento 3.1). Algunos encabezados traen el mes ("BASE RTTE OCTUBRE 2026") o el
 riesgo ("ARL RIESGO II"), por eso se buscan por prefijo.

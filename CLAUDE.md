@@ -3,9 +3,10 @@
 ## Qué es
 
 Validador de planillas de seguridad social, sin datos de ninguna empresa en particular. Implementa
-el procedimiento de la empresa v3.0 (noviembre 2026). El núcleo es Python puro y no conoce Office 365:
+un procedimiento de referencia y está diseñado para el stack de `docs/STACK_MINIMO.md`; los demás no
+están incluidos. El núcleo es Python puro y no conoce Office 365:
 recibe la Base para SS del mes y textos de planillas, y produce estados, el indicador de
-oportunidad, borradores de correo (causales 7.1 a 7.5) y los archivos de la empresa diligenciados.
+oportunidad, borradores de correo (causales 7.1 a 7.5), una copia diligenciada de la Base y el formato de ajuste.
 
 Regla central: IBC pagado (el menor entre pensión, salud y riesgos) frente a IBC requerido
 (BASE RTTE × 40 %, al peso; Especial: mínimo el SMMLV). Hasta $1.000 por debajo = OK;
@@ -25,8 +26,9 @@ Los estados se escriben exactamente como en `esquema.Estado`.
 - La bitácora de auditoría (`Auditoria/AAAA-MM/bitacora.jsonl`) solo recibe líneas nuevas. Nunca se
   editan ni se borran sus líneas, las evidencias ni los cierres sellados. Los controles avisan; no
   cambian estados ni certifican. Ver `docs/AUDITORIA.md`.
-- No menciones en el repositorio el nombre ni otros datos que identifiquen a la empresa donde se
-  implementa.
+- No menciones en el repositorio el nombre, la infraestructura, las cifras ni otros datos que
+  identifiquen a una empresa donde se implementa, tampoco en commits o ramas. Documenta solo el stack
+  compatible. No digas que un componente está listo si falta conectarlo o probarlo.
 - Los correos salen de plantillas; las cifras salen del `Resultado`. Nada se envía sin aprobación humana.
 - Todo cambio debe dejar `pytest -q` y `python -m validador.demo` funcionando.
 - Las credenciales van en variables de entorno. No las escribas en código ni en pruebas.

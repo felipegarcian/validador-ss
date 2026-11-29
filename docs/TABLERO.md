@@ -1,6 +1,7 @@
 # Tablero y Claude: estrategia e implementación paso a paso
 
-Estado: propuesta del equipo, alineada con lo que ya está en el repositorio. Este documento
+El tablero local está incluido. Lo demás es una propuesta para el [stack compatible](STACK_MINIMO.md)
+y no está incluido todavía, salvo lo marcado con ✅. Este documento
 define qué se construye, en qué orden y con qué barandas, para que cualquier persona de TI (o
 Claude Code) lo pueda implementar sin reinterpretar el diseño.
 
@@ -25,9 +26,9 @@ Automate y adaptador de carpeta) y [CARRIL2_CLAUDE.md](CARRIL2_CLAUDE.md) (Claud
 | Adaptador de carpeta (`adaptadores/carpeta_o365.py`) | Trabaja sobre la biblioteca de SharePoint sincronizada; escribe `Salidas/`, `Correos/pendientes/` y `salud.json` | Nada: ya deja también `Salidas/tablero_AAAA-MM.json` y `visor_AAAA-MM.html` |
 | Excel maestro (`salidas/excel_maestro.py`) | Hojas Control, Bitácora, Correos y Contabilidad | Es para auditar, no un contrato de datos: por eso existe el JSON del tablero |
 | Aprobación de correos | Flujo 2 de Power Automate: aprobación en Teams y envío desde el buzón compartido | Una vista consolidada del mes y, más adelante, poder editar el texto sin tocar cifras |
-| Carril 2 (`lectura/carril2_asistido.py`) | Paquete con datos tapados para el proyecto de Claude de la empresa; la respuesta pasa por las mismas reglas | Ver en el tablero qué casos esperan respuesta de Claude o tienen problemas |
+| Carril 2 (`lectura/carril2_asistido.py`) | Paquete con datos tapados para un proyecto de Claude; la respuesta pasa por las mismas reglas | Ver en el tablero qué casos esperan respuesta de Claude o tienen problemas |
 | Claude en el tablero | No existe | Resumen del mes y explicación de casos (C1, C2) |
-| Roles | Definidos en `INSTALACION.md` | Aplicarlos en la plataforma |
+| Roles | Definidos en la sección 4 | Aplicarlos en la plataforma |
 
 La estrategia se apoya en tres decisiones:
 
@@ -35,8 +36,8 @@ La estrategia se apoya en tres decisiones:
    solo muestra; nunca calcula estados ni cifras.
 2. **Claude como asistente de lectura y explicación, nunca de decisión.** Transcribe, explica y
    resume; la regla determinista de `reglas.py` y una persona deciden.
-3. **Primero sin API, después con API si se justifica.** Se usa el plan de Claude que la empresa ya
-   tiene (copiar y pegar guiado, como el carril 2). La variante con API solo se enciende para
+3. **Primero sin API, después con API si se justifica.** Se usa un plan de Claude para
+   organizaciones, si la empresa tiene uno aprobado (copiar y pegar guiado, como el carril 2). La variante con API solo se enciende para
    lo que se repite mucho, se llama desde el motor y la clave nunca llega al tablero.
 
 ## 2. Principios (no se negocian)
@@ -115,7 +116,7 @@ el motor.
 | Días hábiles al corte | hoy frente a `Mes.fecha_limite` | `calendario` |
 | Grupos del mes | habilitado, corregir, revisión y sin enviar: excluyentes, suman los prestadores con honorarios | `salidas.tablero.grupo(Estado)` |
 | Avance del mes | prestadores con honorarios que ya enviaron / prestadores con honorarios | `indicadores.avance` |
-| Plazo hacia el día clave | días transcurridos del mes siguiente / `dia_clave` (15, **por confirmar con la empresa**). Solo informa: no cambia ningún estado | `Reglas.dia_clave` |
+| Plazo hacia el día clave | días transcurridos del mes siguiente / `dia_clave` (15; **cada empresa debe confirmarlo**). Solo informa: no cambia ningún estado | `Reglas.dia_clave` |
 | Totales de Contabilidad | prestadores y honorarios autorizados y no autorizados; pagos de más | `HABILITAN` y Base |
 | Lectura por carril | conteo por `Soporte.origen_lectura` (plantilla, ia, manual) | `Mes.soportes` |
 
@@ -297,7 +298,7 @@ Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` 
     | Contabilidad | Ver los totales, filtrar quién puede cobrar y exportar la lista a CSV |
     | Reglas y plantillas | Consultar los parámetros, las plantillas, los roles previstos y lo que falta confirmar con la empresa |
 
-    Para verlo con 68 prestadores ficticios y tres meses:
+    Para verlo con tres meses de datos ficticios:
 
     ```bash
     python -m validador.demo_tablero --abrir

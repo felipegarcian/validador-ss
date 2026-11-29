@@ -1,22 +1,56 @@
-# Stack tecnológico mínimo
+# Stack compatible
 
-> **La recepción real todavía no se puede activar:** falta conectar el motor con el manifiesto y
-> la confirmación del [Flujo 1](AUTOMATIZACION_O365.md#flujo-1--recibir-planillas).
+Inspector Pila está diseñado para empresas que ya usan **Microsoft 365, Power Automate y un equipo
+Windows con Python**. No necesitan cambiar de plataforma ni registrar una aplicación. **Este es el
+único stack previsto; los demás no están incluidos.** No describe la infraestructura de ninguna
+empresa en particular.
 
-Esto es lo que necesita una empresa para usar Inspector Pila v1. El motor no depende de una
-empresa en particular, pero la v1 sí espera un procedimiento y unos archivos compatibles
+## Qué se puede instalar hoy
+
+| Componente | Estado con este stack |
+|---|---|
+| Motor, reglas, Excel, borradores, tablero local y registro de auditoría | **Se pueden instalar hoy** para probarlos con datos ficticios |
+| Adaptador de carpeta | **Se puede instalar hoy** y probar con datos ficticios en una carpeta local. Falta probarlo con OneDrive |
+| Recibir correos reales (Flujo 1) | **No se puede activar:** falta que el motor lea el manifiesto y escriba la confirmación ([diseño](AUTOMATIZACION_O365.md#flujo-1--recibir-planillas)) |
+| Aprobar y enviar correos (Flujo 2) y avisos (Flujo 3) | Documentados. Falta montarlos y probarlos, incluido si se activan con archivos sincronizados por OneDrive |
+| Página del tablero en SharePoint (Flujo 4) | No incluida; solo hay una guía |
+
+**Instalarlo no significa que esté listo para producción.** Antes de usar datos reales hay que
+terminar el Flujo 1 y cumplir toda la [lista para usarlo con datos reales](#lista-para-usarlo-con-datos-reales).
+
+## Otros stacks: no incluidos
+
+El motor está separado del correo y del almacenamiento, así que se puede evaluar una adaptación.
+**Cada adaptación es un proyecto aparte:** no hay conexión, instalación, pruebas, soporte ni fecha
+incluidos, y no todas serán posibles.
+
+| Plataforma o necesidad | Qué habría que hacer |
+|---|---|
+| Google Workspace u otro correo y almacenamiento | Crear y probar otra forma de recibir archivos, aprobar, enviar y asignar permisos |
+| Servidores propios, sin Microsoft 365 | Lo mismo, con los servicios de la empresa |
+| Azure, AWS u otra nube, o conexión directa con Microsoft Graph | Desarrollar la conexión y definir credenciales, alojamiento y monitoreo. El código de Graph es solo un esquema |
+| Motor en Linux o macOS para la operación | La demo se puede ejecutar allí. Hay que definir y probar la sincronización y la ejecución automática |
+| Integración con nómina, ERP u otro sistema | Diseñar el intercambio de datos y probarlo |
+| Base con otro formato, otras reglas u otro procedimiento | Adaptarlos y agregar pruebas |
+| Otro operador de planillas | Crear y probar su plantilla; mientras tanto, va a revisión manual |
+| Imágenes, documentos escaneados u otros formatos | Desarrollar la conversión o la lectura. Hoy no se leen |
+| Power Apps, Power BI, la API de Claude u otra IA | Revisar licencias y datos, y desarrollar la conexión |
+
+## Requisitos
+
+Además del stack, la v1 necesita un procedimiento y unos archivos compatibles
 ([requisitos del proceso](#requisitos-del-proceso)).
 
 Los requisitos de Microsoft se consultaron en su documentación el 29 de noviembre de 2026. **TI
 debe confirmar las licencias con su contrato antes de implementar**, porque pueden cambiar.
 
-## Qué se necesita según el uso
+### Qué se necesita según el uso
 
 | Uso | Qué incluye | Qué se necesita |
 |---|---|---|
 | **Demo** | Ver el proceso con datos ficticios | Un equipo con Python 3.10 o superior |
 | **Operación mínima** | Recibir planillas, validarlas, aprobar correos y llevar la auditoría | Todo lo de la siguiente sección |
-| **Opcional** | Lectura asistida, retención avanzada o alojamiento en la nube | Lo indicado en [Opcional](#opcional) |
+| **Opcional** | Lectura asistida, retención avanzada o avisos | Lo indicado en [Opcional](#opcional) |
 
 ## Operación mínima
 
@@ -84,7 +118,8 @@ La empresa debe tener:
 - [ ] **Políticas:** autorización para tratar los datos, permisos por rol, tiempo de conservación y
       respuesta a incidentes.
 
-Si algún requisito no coincide, hay que adaptar y probar el sistema antes de usarlo con datos reales.
+Si algún requisito no coincide, la [adaptación no está incluida](#otros-stacks-no-incluidos). Hay que
+hacerla y probarla antes de usar datos reales.
 
 ## Opcional
 
@@ -93,10 +128,8 @@ Si algún requisito no coincide, hay que adaptar y probar el sistema antes de us
 | Plan de Claude para empresas, con uso de datos aprobado | Para la lectura asistida sin API. Sin Claude, esos casos se quedan en revisión manual |
 | Retención de Microsoft Purview | Si la empresa necesita impedir que se eliminen o modifiquen registros. Las etiquetas de registro pueden bloquear cambios [4]; TI debe confirmar la licencia y **probarlas antes con el motor**. No se debe bloquear la carpeta del mes en curso, porque el motor necesita escribir en ella |
 | Flujo 3 de Power Automate | Para publicar alertas de `salud.json`. Es muy recomendable; si no se usa, TI debe revisarlo cada día |
-| Página del tablero en SharePoint o Power Apps | Para tener vistas por rol. No es parte de la v1 y Power Apps puede requerir otra licencia |
-| Azure Functions, Key Vault o Microsoft Graph | Para una versión futura sin un equipo Windows. La conexión todavía no está implementada |
 
-## Lista para decidir si se puede implementar
+## Lista para usarlo con datos reales
 
 - [ ] TI confirmó las licencias, los conectores permitidos por sus políticas y el dueño de los flujos.
 - [ ] `pip install -e ".[dev,pdf]"`, `pytest -q` y `python -m validador.demo_auditoria` funcionan en el

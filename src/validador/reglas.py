@@ -1,4 +1,4 @@
-"""Reglas de validación del procedimiento de la empresa (v3.0). Código determinista.
+"""Reglas de validación del procedimiento de referencia. Código determinista.
 
 Orden de las validaciones (procedimiento 4.4 a 4.6):
   1. Es una planilla           -> si no, PLANILLA INCORRECTA

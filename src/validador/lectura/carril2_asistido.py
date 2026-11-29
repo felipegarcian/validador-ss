@@ -1,4 +1,4 @@
-"""Carril 2 asistido: Claude lee el formato nuevo con el plan que la empresa ya tiene, sin API.
+"""Carril 2 asistido: Claude lee el formato nuevo con un plan para organizaciones, sin API.
 
 Cuando ninguna plantilla reconoce una planilla, el sistema prepara un «paquete»:
 instrucciones + el texto del PDF con los datos personales tapados. La analista lo
@@ -7,7 +7,7 @@ el bloque JSON que Claude responde. El sistema lo valida con las mismas reglas q
 carril 1 y, si falta algo, dice en palabras simples qué pedirle a Claude.
 
 Por qué así:
-- No requiere API ni contrato nuevo: la empresa ya usa Claude.
+- No requiere API. Es opcional: sin Claude, el caso queda en revisión manual.
 - Minimización de datos: la cédula, el nombre, correos, teléfonos y direcciones se
   tapan antes de copiar. El sistema verifica el documento localmente.
 - La decisión sigue siendo determinista: Claude solo transcribe campos; el estado lo

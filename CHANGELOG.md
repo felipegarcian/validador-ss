@@ -13,6 +13,7 @@ Este archivo sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ### Changed
 
+- La documentación define el stack compatible, qué se puede instalar hoy y qué no está incluido. También se quitaron detalles que podían identificar a una empresa.
 - Nuevo diseño del Flujo 1 en `docs/AUTOMATIZACION_O365.md`: recibe cualquier asunto y formato, crea un manifiesto al final, solo mueve el correo cuando el motor confirma y avisa de los que faltan. **Todavía no se puede activar:** el motor aún no lee el manifiesto ni escribe la confirmación.
 
 ## [1.0.0] - 2026-11-29
@@ -27,7 +28,7 @@ Este archivo sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Guías `docs/AUDITORIA.md` y `docs/STACK_MINIMO.md`, con el stack tecnológico mínimo para implementar el producto.
 - Licencia MIT, guía de contribución y política de versionado.
 - Diagrama Mermaid del flujo funcional objetivo en el README.
-- Carril 2 sin API: paquete con datos personales tapados para pegar en el Claude de la empresa; la respuesta se valida con las mismas reglas y avisa en lenguaje simple qué falta.
+- Carril 2 sin API: paquete con datos personales tapados para pegar en un proyecto de Claude; la respuesta se valida con las mismas reglas y avisa en lenguaje simple qué falta.
 - Plantillas de operador en YAML y `scripts/probar_plantilla.py` para probarlas antes de activarlas.
 - Adaptador de carpeta (`python -m validador.adaptadores.carpeta_o365`) para trabajar sobre SharePoint sincronizado con Power Automate, con `salud.json` por ejecución.
 - Guías `docs/CARRIL2_CLAUDE.md` y `docs/AUTOMATIZACION_O365.md`.
@@ -36,8 +37,8 @@ Este archivo sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 - Verificador de cifras (`salidas/verificador.py`) para comprobar que un correo editado o un texto de IA no cambie ni invente cifras.
 - `calendario.dias_habiles_hasta` para los días hábiles que faltan al corte.
 - Tablero local Inspector Pila (`python -m validador.salidas.visor`): página HTML sin conexión con la marca, modo claro y oscuro, e histórico de los meses de la carpeta. Tiene las vistas Dirección, Gestión Humana (edición del borrador con control de cifras, sin envío), Contabilidad (con exportación a CSV) y Reglas y plantillas. La demo y el adaptador de carpeta dejan `visor_AAAA-MM.html` junto al JSON.
-- `python -m validador.demo_tablero`: tres meses con 68 prestadores ficticios para ver el tablero con un volumen realista.
-- Parámetro `dia_clave` (15, por confirmar con la empresa): solo muestra el avance del plazo en el tablero.
+- `python -m validador.demo_tablero`: tres meses de datos ficticios para ver el tablero.
+- Parámetro `dia_clave` (15; cada empresa debe confirmarlo): solo muestra el avance del plazo en el tablero.
 
 ### Changed
 
