@@ -1,11 +1,14 @@
 """Contrato de datos del tablero y verificador de cifras. Todo con datos ficticios."""
 import json
+import re
 from datetime import date, datetime
 
+import pytest
 from openpyxl import load_workbook
 
-from validador import calendario, demo
-from validador.salidas import correos, tablero, verificador
+from validador import calendario, demo, demo_tablero
+from validador.esquema import Estado
+from validador.salidas import correos, tablero, verificador, visor
 
 FIJO = datetime(2026, 11, 10, 8, 0, 0)
 
@@ -137,26 +140,129 @@ def test_texto_de_ia_con_cifra_inventada_se_detecta():
     assert verificador.cifras_nuevas(malo, permitidas) == {"$174.785", "3"}
 
 
-def test_el_visor_incrusta_el_tablero(tmp_path):
-    import re
+# --- Contrato v2: lo que el tablero muestra ya viene calculado ---
 
-    from validador.salidas import visor
 
+def _octubre(hoy=date(2026, 11, 5)):
+    mes = demo_tablero.construir_mes("2026-10", demo_tablero.OCTUBRE, hoy)
+    return mes, tablero.construir(mes, generado=datetime(hoy.year, hoy.month, hoy.day, 8))
+
+
+def test_la_demo_del_tablero_da_las_cifras_del_prototipo():
+    _, datos = _octubre()
+    ind = datos["indicadores"]
+    assert {g: p["cumplen"] for g, p in ind["grupos"].items()} == {
+        "habilitado": 38, "corregir": 6, "revision": 3, "sin_enviar": 19}
+    assert {p["total"] for p in ind["grupos"].values()} == {66}
+    assert (ind["oportunidad"]["cumplen"], ind["avance"]["cumplen"], ind["sin_honorarios"]) == (34, 47, 2)
+    assert ind["plazo"] == {"dia_clave": "2026-11-15", "dias_restantes": 10, "transcurrido": 0.3333,
+                            "adelantado": True}
+    assert datos["en_curso"] is True and datos["fecha_informe"] == "2026-11-05"
+
+
+def test_todo_estado_tiene_grupo_y_los_grupos_suman_el_total(tmp_path):
+    assert {tablero.grupo(e) for e in Estado} == {*tablero.GRUPOS, "sin_honorarios"}
+    for datos in (_octubre()[1], tablero.construir(_mes(tmp_path), generado=FIJO)):
+        ind = datos["indicadores"]
+        assert sum(p["cumplen"] for p in ind["grupos"].values()) == ind["habilitados"]["total"]
+        assert ind["grupos"]["habilitado"] == ind["habilitados"]
+        for g, parte in ind["grupos"].items():
+            assert sum(c["grupo"] == g for c in datos["casos"]) == parte["cumplen"]
+
+
+def test_sin_identificar_tiene_su_propio_grupo():
+    casos = tablero.construir(_mes_sin_identificar(), generado=FIJO)["casos"]
+    assert [c["grupo"] for c in casos if c["id"].startswith("s-")] == ["sin_identificar"]
+
+
+def test_el_plazo_no_pasa_de_100_por_ciento_y_el_mes_se_cierra():
+    _, datos = _octubre(date(2026, 11, 20))
+    assert datos["en_curso"] is False
+    assert datos["indicadores"]["plazo"]["transcurrido"] == 1
+    assert datos["indicadores"]["plazo"]["dias_restantes"] == 0
+
+
+def test_contabilidad_cuadra_con_los_casos():
+    _, datos = _octubre()
+    k = datos["contabilidad"]
+    con_honorarios = [c for c in datos["casos"] if c["grupo"] in tablero.GRUPOS]
+    assert k["autorizados"] + k["no_autorizados"] == len(con_honorarios) == 66
+    assert k["base_autorizada"] == sum(c["base_rtte"] for c in con_honorarios if c["habilita"])
+    assert k["base_autorizada"] + k["base_no_autorizada"] == sum(c["base_rtte"] for c in con_honorarios)
+    assert k["pago_de_mas"] == 5
+
+
+def test_el_caso_trae_ajuste_evidencia_e_historial():
+    mes, datos = _octubre()
+    caso = next(c for c in datos["casos"] if c["nombre"] == "Persona 07")
+    assert (caso["ibc_requerido"], caso["ibc_pagado"], caso["diferencia"]) == (1_480_000, 1_395_000, -85_000)
+    ibc, *aportes, total = caso["ajuste"]  # la primera fila es el IBC, no un aporte
+    assert ibc["ajuste"] == 85_000 and total["concepto"] == "Total"
+    assert total["ajuste"] == sum(f["ajuste"] for f in aportes) == 25_112
+    assert caso["soporte"]["ibc_pension"] == 1_395_000
+    assert len(caso["historial"]) == sum(b["cedula"] == caso["cedula"] for b in mes.bitacora) > 0
+    assert all(c["ajuste"] is None for c in datos["casos"] if c["estado"] != "PENDIENTE AJUSTE")
+
+
+def test_el_tablero_publica_las_reglas_y_plantillas_que_uso_el_motor():
+    mes, datos = _octubre()
+    assert datos["parametros"] == mes.reglas.model_dump()
+    assert {p["causal"] for p in datos["plantillas"]} == set(correos.PLANTILLAS)
+
+
+# --- Visor local ---
+
+
+def _incrustado(pagina):
+    return json.loads(re.search(r'<script id="datos" type="application/json">(.*?)</script>', pagina, re.S).group(1))
+
+
+def test_el_visor_incrusta_el_tablero_y_funciona_sin_conexion(tmp_path):
     _mes(tmp_path)
     ruta = tmp_path / "2026-10" / "visor_2026-10.html"
-    assert ruta.exists()  # la demo lo deja junto al JSON
-    pagina = ruta.read_text(encoding="utf-8")
-    incrustado = re.search(r'<script id="datos" type="application/json">(.*?)</script>', pagina, re.S).group(1)
+    pagina = ruta.read_text(encoding="utf-8")  # la demo lo deja junto al JSON
     original = json.loads((tmp_path / "2026-10" / "tablero_2026-10.json").read_text(encoding="utf-8"))
-    assert json.loads(incrustado) == original
-    assert "https://" not in pagina and "http://" not in pagina  # funciona sin conexión
+    assert _incrustado(pagina) == {"meses": [original]}
+    assert "https://" not in pagina and "http://" not in pagina
+    assert "default-src 'none'" in pagina
+    assert pagina.count("data:image/png;base64,iVBOR") == 2  # logo e icono incrustados
+    assert "__LOGO__" not in pagina and "__DATOS__" not in pagina
 
 
-def test_el_visor_no_deja_cerrar_el_script():
-    from validador.salidas import visor
+def test_el_visor_solo_escribe_texto_y_no_guarda_nada_en_el_navegador():
+    plantilla = (visor.RECURSOS / "visor.html").read_text(encoding="utf-8")
+    codigo = re.sub(r"//.*", "", plantilla.rsplit("<script>", 1)[1])
+    for prohibido in ("innerHTML", "insertAdjacentHTML", "document.write", "eval(", "localStorage",
+                      "sessionStorage", "fetch(", "XMLHttpRequest", "mailto:"):
+        assert prohibido not in codigo
 
-    datos = {"periodo": "2026-10", "casos": [{"nombre": "</script><script>alert(1)</script>"}]}
-    pagina = visor.html(datos)
-    bloque = pagina.split('<script id="datos" type="application/json">', 1)[1]
-    assert bloque.index("</script>") > bloque.index("alert(1)")
-    assert json.loads(bloque.split("</script>", 1)[0]) == datos
+
+def test_el_visor_usa_el_mismo_patron_de_cifras_que_el_verificador():
+    plantilla = (visor.RECURSOS / "visor.html").read_text(encoding="utf-8")
+    patron = re.search(r"^const CIFRA = /(.+)/g;$", plantilla, re.M).group(1)
+    assert patron.replace("\\/", "/") == verificador.CIFRA.pattern
+
+
+def test_ningun_dato_puede_cerrar_el_script_ni_tocar_la_plantilla():
+    meses = [{"nombre": "</script><script>alert(1)</script><!-- __LOGO__ __DATOS__ \\1"}]
+    pagina = visor.html(meses)
+    assert _incrustado(pagina) == {"meses": meses}
+    assert "<script>alert(1)" not in pagina and "<!--" not in pagina
+
+
+def test_el_visor_suma_los_otros_meses_de_la_carpeta(tmp_path):
+    pagina = demo_tablero.generar(tmp_path).read_text(encoding="utf-8")
+    assert [m["periodo"] for m in _incrustado(pagina)["meses"]] == ["2026-10", "2026-09", "2026-08"]
+    solo = visor.escribir(tmp_path / "tablero_2026-09.json", historico=False)
+    assert [m["periodo"] for m in _incrustado(solo.read_text(encoding="utf-8"))["meses"]] == ["2026-09"]
+
+
+def test_el_visor_omite_meses_danados_o_de_otra_version_y_avisa(tmp_path):
+    demo_tablero.generar(tmp_path)
+    (tmp_path / "tablero_2026-08.json").write_text("{", encoding="utf-8")
+    (tmp_path / "tablero_2026-09.json").write_text('{"version": 1}', encoding="utf-8")
+    meses, avisos = visor.cargar(tmp_path / "tablero_2026-10.json")
+    assert [m["periodo"] for m in meses] == ["2026-10"]
+    assert len(avisos) == 2 and "contrato v1" in avisos[0]
+    with pytest.raises(ValueError, match="contrato v1"):
+        visor.cargar(tmp_path / "tablero_2026-09.json")

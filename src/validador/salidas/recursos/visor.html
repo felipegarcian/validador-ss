@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="light dark">
+<title>Inspector Pila · Seguridad social</title>
+<link rel="icon" href="data:image/png;base64,__ICONO__">
+<style>
+  /* Marca: tinta #16181d, papel #f2f3f7, verde #7fc200, cian #11c9ee, naranja #ff7c1a.
+     Los colores de grupo se validaron para daltonismo en claro y oscuro. Nunca van solos:
+     siempre los acompañan un icono y un texto. */
+  :root {
+    --tinta: #16181d; --papel: #f2f3f7; --verde: #7fc200; --cian: #11c9ee;
+    --fondo: #f2f3f7; --panel: #fff; --hundido: #f2f3f7; --texto: #16181d; --suave: #555c69;
+    --borde: #dcdfe7; --borde-control: #858c9a; --pista: #e3e6ed; --foco: #087f9b;
+    --accion: #16181d; --accion-texto: #fff; --elegido: #e6f8fc;
+    --g-habilitado: #7fc200; --g-corregir: #b3261e; --g-revision: #f08a24; --g-sin: #c3c9d5;
+    --t-habilitado: #3b6100; --t-corregir: #9b1f18; --t-revision: #854300; --t-sin: #454d5b;
+    --f-habilitado: #eff8dc; --f-corregir: #fcebe9; --f-revision: #fef0e1; --f-sin: #eceff4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fondo: #0f1115; --panel: #1d2027; --hundido: #15171c; --texto: #f2f3f7; --suave: #aab1bf;
+      --borde: #333844; --borde-control: #747d8e; --pista: #343a46; --foco: #11c9ee;
+      --accion: #7fc200; --accion-texto: #16181d; --elegido: #12323b;
+      --g-habilitado: #6aa800; --g-corregir: #c2353f; --g-revision: #d07c14; --g-sin: #596273;
+      --t-habilitado: #a9df4a; --t-corregir: #ffaaa4; --t-revision: #ffbf80; --t-sin: #c7cdd8;
+      --f-habilitado: #26351a; --f-corregir: #442324; --f-revision: #402c19; --f-sin: #2c313b;
+    }
+  }
+  html { overflow-y: scroll; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--fondo); color: var(--texto);
+    font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3 { text-wrap: balance; }
+  h2 { font-size: 17px; line-height: 1.3; font-weight: 650; }
+  h3 { font-size: 14px; font-weight: 650; margin-bottom: 8px; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; opacity: .5; }
+  :focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  .saltar { position: absolute; left: 12px; top: -60px; background: #fff; color: #16181d; padding: 10px 14px;
+    border-radius: 8px; z-index: 9; }
+  .saltar:focus { top: 12px; }
+  .ancho { max-width: 1320px; margin: 0 auto; padding-inline: 28px; }
+  .suave { color: var(--suave); }
+  .chico { font-size: 13px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  svg.ico { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+    stroke-linecap: round; stroke-linejoin: round; }
+
+  /* Encabezado */
+  .marca { background: var(--tinta); color: var(--papel); }
+  .marca .ancho { display: flex; align-items: center; justify-content: space-between; gap: 16px 32px;
+    flex-wrap: wrap; padding-block: 14px; }
+  .marca img { display: block; height: 52px; width: auto; }
+  .marca :focus-visible, .pestanas :focus-visible { outline-color: var(--cian); }
+  .mes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .mes select { background: #262a32; color: #f2f3f7; border: 1px solid #747d8e; border-radius: 8px;
+    padding: 8px 12px; min-height: 40px; }
+  .pestanas { background: var(--tinta); position: sticky; top: 0; z-index: 5; }
+  .pestanas .ancho { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .pestanas button { border: 0; background: none; color: #bcc2ce; padding: 12px 16px; min-height: 46px;
+    white-space: nowrap; border-bottom: 3px solid transparent; outline-offset: -4px; }
+  .pestanas button:hover { color: #fff; }
+  .pestanas button[aria-selected="true"] { color: #fff; font-weight: 650; border-bottom-color: var(--verde); }
+  .pestanas .cuenta { margin-left: 6px; background: #343a46; color: #fff; border-radius: 99px; padding: 1px 8px;
+    font-size: 12px; font-weight: 600; }
+
+  main { padding-block: 24px 48px; }
+  main > section { display: grid; gap: 16px; }
+  .titular { display: flex; justify-content: space-between; align-items: end; gap: 12px 32px; flex-wrap: wrap;
+    margin-bottom: 4px; }
+  .titular h1 { font-size: 27px; line-height: 1.2; letter-spacing: -.02em; font-weight: 680; }
+  .titular p { margin-top: 6px; color: var(--suave); max-width: 70ch; }
+  .panel { background: var(--panel); border: 1px solid var(--borde); border-radius: 12px; padding: 20px; min-width: 0; }
+  .panel > header { display: flex; justify-content: space-between; align-items: center; gap: 10px 16px;
+    flex-wrap: wrap; margin-bottom: 14px; }
+  .dos { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+  .mitades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+
+  /* Tarjetas de grupo: también son el filtro de la lista */
+  .tarjetas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .tarjeta { text-align: left; background: var(--panel); border: 1px solid var(--borde); border-radius: 12px;
+    padding: 16px 18px; }
+  button.tarjeta:hover { border-color: var(--borde-control); }
+  button.tarjeta[aria-pressed="true"] { border-color: var(--foco); background: var(--elegido);
+    box-shadow: inset 0 0 0 1px var(--foco); }
+  .tarjeta .nombre { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .tarjeta .valor { font-size: 36px; line-height: 1.15; font-weight: 680; letter-spacing: -.02em; margin-top: 8px; }
+  .tarjeta .valor.dinero { font-size: 26px; padding-block: 5px; }
+  .medalla { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; }
+  .habilitado { --g: var(--g-habilitado); --t: var(--t-habilitado); --f: var(--f-habilitado); }
+  .corregir { --g: var(--g-corregir); --t: var(--t-corregir); --f: var(--f-corregir); }
+  .revision, .sin_identificar { --g: var(--g-revision); --t: var(--t-revision); --f: var(--f-revision); }
+  .sin_enviar, .sin_honorarios { --g: var(--g-sin); --t: var(--t-sin); --f: var(--f-sin); }
+  .medalla, .estado { color: var(--t); background: var(--f); }
+  .estado { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 650; line-height: 1.3;
+    border-radius: 6px; padding: 3px 8px; white-space: nowrap; }
+  .estado svg.ico { width: 13px; height: 13px; }
+
+  /* Barra del mes y medidores */
+  .barra { display: flex; gap: 2px; height: 28px; }
+  .barra button { border: 0; border-radius: 4px; background: var(--g); padding: 0 8px; text-align: left; min-width: 8px;
+    font-size: 13px; font-weight: 650; color: #16181d; white-space: nowrap; }
+  .barra button.corregir { color: #fff; }
+  .barra button:hover { filter: brightness(1.08); }
+  @media (prefers-color-scheme: dark) { .barra button.sin_enviar { color: #fff; } }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 20px; font-size: 13px; color: var(--suave); }
+  .leyenda span { display: inline-flex; align-items: center; gap: 7px; }
+  .leyenda i { width: 11px; height: 11px; border-radius: 3px; background: var(--g); }
+  .medidor + .medidor { margin-top: 14px; }
+  .medidor .linea { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; }
+  .medidor .linea strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pista { height: 8px; border-radius: 99px; background: var(--pista); overflow: hidden; }
+  .pista i { display: block; height: 100%; border-radius: 99px; background: var(--relleno, var(--foco)); }
+  .nota { display: flex; gap: 9px; align-items: flex-start; border-radius: 8px; padding: 10px 12px; font-size: 14px;
+    background: var(--hundido); }
+  .nota svg.ico { margin-top: 3px; }
+  .nota.habilitado, .nota.corregir, .nota.revision { background: var(--f); color: var(--t); }
+
+  /* Pendientes */
+  .pendientes { list-style: none; margin: 0; padding: 0; }
+  .pendientes li + li { border-top: 1px solid var(--borde); }
+  .pendientes button { width: 100%; display: flex; align-items: center; gap: 12px; border: 0; background: none;
+    padding: 12px 4px; text-align: left; }
+  .pendientes button:hover .txt strong { text-decoration: underline; }
+  .pendientes .txt { flex: 1; }
+  .pendientes .txt strong { display: block; font-weight: 600; }
+  .pendientes b { font-size: 20px; font-weight: 680; }
+
+  /* Tablas */
+  .tabla { overflow: auto; max-height: 520px; border: 1px solid var(--borde); border-radius: 8px; }
+  .tabla.libre { max-height: none; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--borde); vertical-align: middle; }
+  tbody tr:last-child > * { border-bottom: 0; }
+  thead th { position: sticky; top: 0; background: var(--hundido); font-size: 13px; font-weight: 600;
+    color: var(--suave); white-space: nowrap; z-index: 1; }
+  th.num { text-align: right; }
+  tbody th { font-weight: 600; }
+  tr.total > * { font-weight: 680; background: var(--hundido); }
+  .enlace { border: 0; background: none; padding: 4px 0; font-weight: 600; text-align: left; text-decoration: underline;
+    text-decoration-color: var(--borde-control); text-underline-offset: 3px; }
+  .enlace:hover { text-decoration-color: currentColor; }
+  .mini { display: grid; grid-template-columns: 110px auto; gap: 10px; align-items: center; justify-content: start; }
+
+  /* Controles */
+  .filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .campo, .filtros input, .filtros select { background: var(--panel); border: 1px solid var(--borde-control);
+    border-radius: 8px; padding: 8px 12px; min-height: 40px; }
+  .filtros input { min-width: 220px; }
+  .boton { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 8px 16px; border-radius: 8px;
+    border: 1px solid var(--borde-control); background: var(--panel); font-weight: 600; }
+  .boton:hover:not(:disabled) { background: var(--hundido); }
+  .boton.principal { background: var(--accion); border-color: var(--accion); color: var(--accion-texto); }
+  .boton.principal:hover:not(:disabled) { background: var(--accion); filter: brightness(1.15); }
+  .colas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .colas button { border: 1px solid var(--borde-control); background: var(--panel); border-radius: 99px;
+    padding: 6px 12px; min-height: 36px; font-size: 14px; }
+  .colas button[aria-pressed="true"] { background: var(--accion); color: var(--accion-texto);
+    border-color: var(--accion); font-weight: 600; }
+
+  /* Gestión Humana: cola a la izquierda, caso a la derecha */
+  .mesa { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  .cola { position: sticky; top: 62px; }
+  .cola input { width: 100%; margin-bottom: 12px; }
+  .lista { list-style: none; margin: 0; padding: 3px; display: grid; gap: 6px; max-height: calc(100vh - 340px);
+    min-height: 220px; overflow: auto; align-content: start; }
+  .lista button { width: 100%; text-align: left; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px;
+    align-items: center; border: 1px solid transparent; border-radius: 8px; background: var(--hundido); padding: 10px 12px; }
+  .lista button:hover { border-color: var(--borde-control); }
+  .lista button[aria-current="true"] { background: var(--elegido); border-color: var(--foco); }
+  .lista .quien { font-weight: 600; overflow-wrap: anywhere; }
+  .lista .abajo { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 8px; }
+  .listo { color: var(--t-habilitado); display: inline-flex; align-items: center; gap: 4px; font-weight: 600; }
+  .caso { display: grid; gap: 20px; }
+  .caso > * { min-width: 0; }
+  .caso .cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .caso .cab h2 { font-size: 22px; letter-spacing: -.01em; overflow-wrap: anywhere; }
+  .compara { display: grid; grid-template-columns: max-content minmax(60px, 1fr) max-content; gap: 8px 14px; align-items: center; }
+  .compara .pista { height: 14px; border-radius: 0 4px 4px 0; background: none; }
+  .compara .pista i { border-radius: 0 4px 4px 0; }
+  .datos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 16px; margin: 0; }
+  .datos dt { font-size: 13px; color: var(--suave); }
+  .datos dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+  .correo { border-top: 1px solid var(--borde); padding-top: 18px; display: grid; gap: 12px; }
+  .correo h3 { margin: 0; }
+  .correo .datos { grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); }
+  .correo textarea { width: 100%; min-height: 230px; resize: vertical; line-height: 1.55; padding: 12px 14px; }
+  .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+  summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+  .historial { margin: 8px 0 0; padding-left: 20px; }
+  .historial li + li { margin-top: 8px; }
+  .vacio { text-align: center; color: var(--suave); padding: 36px 16px; }
+  .vacio strong { display: block; color: var(--texto); margin-bottom: 4px; }
+  .ia { display: inline-block; font-size: 12px; font-weight: 650; color: var(--t-revision); }
+
+  /* Reglas */
+  .tabla + p { margin-top: 10px; }
+  .parametros { margin: 0; }
+  .parametros div { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0;
+    border-bottom: 1px solid var(--borde); }
+  .parametros dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .plantilla { white-space: pre-wrap; background: var(--hundido); border-radius: 8px; padding: 14px 16px; margin: 12px 0; }
+  mark { background: var(--elegido); color: inherit; border-radius: 4px; padding: 1px 4px; }
+
+  .pie { border-top: 1px solid var(--borde); color: var(--suave); font-size: 13px; padding-block: 18px 32px; }
+  #aviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #16181d; color: #fff;
+    border: 1px solid #555c69; border-radius: 10px; padding: 12px 18px; z-index: 10; max-width: calc(100vw - 32px); }
+  #aviso:empty { display: none; }
+  #globo { position: fixed; pointer-events: none; background: #16181d; color: #fff; border: 1px solid #555c69;
+    border-radius: 8px; padding: 8px 12px; font-size: 13px; z-index: 10; }
+  #globo strong { display: block; font-size: 15px; }
+
+  @media (max-width: 980px) {
+    .dos, .mitades, .mesa { grid-template-columns: minmax(0, 1fr); }
+    .cola { position: static; }
+    .lista { max-height: 320px; }
+    .tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .ancho { padding-inline: 16px; }
+    .marca img { height: 42px; }
+    .titular h1 { font-size: 23px; }
+    .panel { padding: 16px; }
+    .tarjeta .valor.dinero { font-size: 19px; }
+    th, td { padding: 9px 7px; }
+    tbody th { min-width: 84px; }
+    .tabla { font-size: 14px; }
+    .tarjeta { padding: 13px; }
+    .filtros, .filtros > * { width: 100%; }
+    .filtros .boton { justify-content: center; }
+  }
+  @media print {
+    .pestanas, .filtros, .acciones, .saltar { display: none !important; }
+    .tabla, .lista { max-height: none; overflow: visible; }
+    .marca, .barra, .pista, .estado { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  }
+  @media (forced-colors: active) {
+    .barra button, .pista i, .leyenda i { forced-color-adjust: none; }
+  }
+</style>
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+<header class="marca">
+  <div class="ancho">
+    <img src="data:image/png;base64,__LOGO__" alt="Inspector Pila" width="267" height="52">
+    <div class="mes">
+      <label for="mes">Informe del mes</label>
+      <select id="mes"></select>
+    </div>
+  </div>
+</header>
+<nav class="pestanas" aria-label="Vistas">
+  <div class="ancho" role="tablist">
+    <button role="tab" id="t-direccion" aria-controls="direccion">Dirección</button>
+    <button role="tab" id="t-gestion" aria-controls="gestion">Gestión Humana<span class="cuenta" id="cuenta-gestion"></span></button>
+    <button role="tab" id="t-contabilidad" aria-controls="contabilidad">Contabilidad</button>
+    <button role="tab" id="t-reglas" aria-controls="reglas">Reglas y plantillas</button>
+  </div>
+</nav>
+<main class="ancho" id="contenido" tabindex="-1">
+  <section id="direccion" role="tabpanel" aria-labelledby="t-direccion" hidden></section>
+  <section id="gestion" role="tabpanel" aria-labelledby="t-gestion" hidden></section>
+  <section id="contabilidad" role="tabpanel" aria-labelledby="t-contabilidad" hidden></section>
+  <section id="reglas" role="tabpanel" aria-labelledby="t-reglas" hidden></section>
+</main>
+<footer class="ancho">
+  <p class="pie">Muestra lo que calculó el motor. Este archivo contiene datos personales y sus pestañas no son
+    permisos: quien lo abre ve todo. No lo compartas. <span id="generado"></span></p>
+</footer>
+<div id="aviso" role="status" aria-live="polite"></div>
+<div id="globo" hidden></div>
+
+<script id="datos" type="application/json">__DATOS__</script>
+<script>
+"use strict";
+const MESES = JSON.parse(document.getElementById("datos").textContent).meses;
+const VISTAS = ["direccion", "gestion", "contabilidad", "reglas"];
+const $ = id => document.getElementById(id);
+
+// ---------- Utilidades. Todo texto entra con textContent; nunca con innerHTML ----------
+function el(tag, props, ...hijos) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === "class") n.className = v;
+    else if (k === "text") n.textContent = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? "" : v);
+  }
+  n.append(...hijos.flat().filter(h => h != null && h !== false));
+  return n;
+}
+const TRAZOS = {
+  habilitado: "M5 12.5l4.5 4.5L19 7.5", corregir: "M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3",
+  revision: "M11 18a7 7 0 100-14 7 7 0 000 14zM16 16l5 5", sin_enviar: "M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z",
+  sin_honorarios: "M6 12h12", sin_identificar: "M9 9a3 3 0 114 2.8c-.7.4-1 1-1 1.7M12 17.5v.01",
+  avisos: "M12 8v5M12 16.5v.01M12 3l10 18H2z", info: "M12 11v6M12 7.5v.01M12 21a9 9 0 100-18 9 9 0 000 18z",
+  flecha: "M9 6l6 6-6 6", bajar: "M12 4v11M7 11l5 5 5-5M5 20h14", copiar: "M9 9h11v11H9zM5 15H4V4h11v1",
+};
+function icono(nombre) {
+  const ns = "http:" + "//www.w3.org/2000/svg";
+  const s = document.createElementNS(ns, "svg"), p = document.createElementNS(ns, "path");
+  s.setAttribute("class", "ico"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true");
+  p.setAttribute("d", TRAZOS[nombre] || TRAZOS.info);
+  s.append(p);
+  return s;
+}
+const miles = v => String(Math.abs(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const pesos = v => v == null ? "—" : (v < 0 ? "−$" : "$") + miles(v);
+const pct = v => v == null ? "—" : Math.round(v * 100) + " %";
+const tasa = v => v == null ? "—" : String(v).replace(".", ",") + " %";
+const fecha = s => s ? s.split("T")[0].split("-").reverse().join("/") : "—";
+const NOMBRES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+  "noviembre", "diciembre"];
+const nombreMes = p => p ? NOMBRES[+p.slice(5) - 1] + " " + p.slice(0, 4) : "—";
+const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
+const plural = (n, uno, varios) => n === 1 ? uno : varios;
+const normal = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+const coincide = (c, q) => !q || [c.nombre, c.cedula, c.numero_planilla, c.correo].some(v => normal(v).includes(q));
+
+const GRUPOS = {
+  habilitado: ["Habilitados", "Ya se puede pagar"], corregir: ["Deben corregir", "Se devuelve la planilla"],
+  revision: ["En revisión", "Decide la analista"], sin_enviar: ["Sin enviar", "Aún no llega planilla"],
+};
+const chip = c => el("span", {class: "estado " + c.grupo}, icono(c.grupo), c.estado);
+const medalla = g => el("span", {class: "medalla " + g}, icono(g));
+const nota = (clase, ico, ...txt) => el("p", {class: "nota " + clase}, icono(ico), el("span", {}, ...txt));
+const vacio = (titulo, txt) => el("div", {class: "vacio"}, el("strong", {text: titulo}), txt);
+const panel = (titulo, ...hijos) => el("div", {class: "panel"}, el("header", {}, el("h2", {text: titulo})), ...hijos);
+const titular = (t, sub, extra) => el("div", {class: "titular"},
+  el("div", {}, el("h1", {text: t}), sub && el("p", {text: sub})), extra);
+
+function pista(valor, color) {
+  const i = el("i");
+  i.style.width = (valor || 0) * 100 + "%";
+  if (color) i.style.setProperty("background", color);
+  return el("div", {class: "pista", "aria-hidden": "true"}, i);
+}
+function medidor(nombre, parte, color, sufijo) {
+  return el("div", {class: "medidor"}, el("div", {class: "linea"}, el("span", {text: nombre + (sufijo || "")}),
+    el("strong", {text: parte.cumplen + " de " + parte.total + " · " + pct(parte.valor)})), pista(parte.valor, color));
+}
+function tabla(cabeceras, filas, opciones = {}) {
+  return el("div", {class: "tabla" + (opciones.libre ? " libre" : ""), tabindex: "0", role: "region",
+    "aria-label": opciones.nombre || "Tabla"},
+    el("table", {}, el("thead", {}, el("tr", {}, cabeceras.map(([t, n]) =>
+      el("th", {scope: "col", class: n && "num", text: t})))), el("tbody", {}, filas)));
+}
+let reloj;
+function avisar(texto) {
+  $("aviso").textContent = texto;
+  clearTimeout(reloj);
+  reloj = setTimeout(() => { $("aviso").textContent = ""; }, 4500);
+}
+function globo(nodo, valor, texto) {
+  const g = $("globo");
+  const mostrar = e => {
+    g.replaceChildren(el("strong", {text: valor}), texto);
+    g.hidden = false;
+    const r = nodo.getBoundingClientRect();
+    const x = e.clientX ? e.clientX + 14 : r.left;
+    const y = e.clientX ? e.clientY + 18 : r.bottom + 8;
+    g.style.left = Math.max(8, Math.min(x, innerWidth - g.offsetWidth - 8)) + "px";
+    g.style.top = Math.min(y, innerHeight - g.offsetHeight - 8) + "px";
+  };
+  const ocultar = () => { g.hidden = true; };
+  nodo.addEventListener("pointermove", mostrar);
+  nodo.addEventListener("focus", mostrar);
+  nodo.addEventListener("pointerleave", ocultar);
+  nodo.addEventListener("blur", ocultar);
+  nodo.addEventListener("click", ocultar);
+}
+
+// ---------- Estado de la pantalla. Las ediciones viven solo en memoria ----------
+let D, vista = "direccion", grupoElegido, cola, casoId, busqueda = "";
+const borradores = new Map();   // periodo/id -> {texto, revisado}
+const clave = m => D.periodo + "/" + m.id;
+const trabajo = m => {
+  if (!borradores.has(clave(m))) borradores.set(clave(m), {texto: m.cuerpo, revisado: false});
+  return borradores.get(clave(m));
+};
+const correosDe = c => D.correos.filter(m => m.caso === c.id);
+addEventListener("beforeunload", e => {
+  for (const mes of MESES) for (const m of mes.correos) {
+    const b = borradores.get(mes.periodo + "/" + m.id);
+    if (b && (b.texto !== m.cuerpo || b.revisado)) { e.preventDefault(); return; }
+  }
+});
+
+// El mismo criterio de salidas/verificador.py (conserva_cifras).
+const CIFRA = /\$\s?-?\d{1,3}(?:\.\d{3})+(?!\d)|\$\s?-?\d+|-?\d+(?:,\d+)?\s?%|\b\d{1,2}\/\d{1,2}\/\d{4}\b/g;
+const cifras = t => new Set((t.match(CIFRA) || []).map(c => c.replace(/\s+/g, "")));
+function revisarCifras(m, texto) {
+  const hay = cifras(m.asunto + "\n" + texto), deben = new Set(m.cifras);
+  return {faltan: [...deben].filter(c => !hay.has(c)), sobran: [...hay].filter(c => !deben.has(c))};
+}
+
+// ---------- Dirección ----------
+function pintarDireccion() {
+  const ind = D.indicadores, g = ind.grupos, av = ind.avance, pl = ind.plazo;
+  const faltan = g.sin_enviar.cumplen, corrigen = g.corregir.cumplen, revisan = g.revision.cumplen;
+  const partes = [];
+  if (faltan) partes.push(faltan + " sin enviar");
+  if (corrigen) partes.push(corrigen + " por corregir");
+  if (revisan) partes.push(revisan + " en revisión");
+  const sub = (D.en_curso ? "Pendientes: " : "El mes cerró con ") + (partes.join(", ") || "ningún caso pendiente") + "." +
+    (ind.sin_honorarios ? " Además, " + ind.sin_honorarios + plural(ind.sin_honorarios, " persona", " personas") +
+      " sin honorarios, que no " + plural(ind.sin_honorarios, "cuenta.", "cuentan.") : "");
+
+  const tarjetas = el("div", {class: "tarjetas"});
+  const barra = el("div", {class: "barra", role: "group", "aria-label": "Prestadores por grupo"});
+  const lista = el("div", {class: "panel", id: "personas"});
+  const botones = [];
+  const elegir = k => {
+    grupoElegido = k;
+    botones.forEach(([b, kk]) => b.setAttribute("aria-pressed", kk === k));
+    pintarPersonas(lista);
+  };
+  for (const [k, [nombre, detalle]] of Object.entries(GRUPOS)) {
+    const p = g[k];
+    const t = el("button", {class: "tarjeta", type: "button", onclick: () => elegir(k)},
+      el("span", {class: "nombre"}, medalla(k), nombre), el("div", {class: "valor", text: p.cumplen}),
+      el("div", {text: pct(p.valor) + " de " + p.total}), el("div", {class: "suave chico", text: detalle}));
+    tarjetas.append(t);
+    botones.push([t, k]);
+    if (!p.cumplen) continue;
+    const seg = el("button", {class: k, type: "button", onclick: () => elegir(k),
+      "aria-label": nombre + ": " + p.cumplen + " de " + p.total + ", " + pct(p.valor)});
+    seg.style.flex = p.cumplen + " 1 0";
+    seg.dataset.texto = pct(p.valor);
+    globo(seg, p.cumplen + " de " + p.total, nombre + " · " + pct(p.valor));
+    barra.append(seg);
+    botones.push([seg, k]);
+  }
+
+  const historico = el("div", {class: "panel"});
+  historico.append(el("header", {}, el("h2", {text: "Cómo va frente a otros meses"})));
+  if (MESES.length < 2) {
+    historico.append(vacio("Todavía hay un solo mes", "La comparación aparece cuando haya otro informe en la misma carpeta."));
+  } else {
+    const mini = (p, color) => el("td", {}, el("div", {class: "mini"}, pista(p.valor, color),
+      el("span", {class: "num", text: pct(p.valor)})));
+    historico.append(tabla([["Mes"], ["Habilitados"], ["Oportunidad"]], MESES.map(m => el("tr", {},
+      el("th", {scope: "row"}, mayus(nombreMes(m.periodo)),
+        m.en_curso && el("div", {class: "suave chico", text: "En curso, parcial"})),
+      mini(m.indicadores.habilitados, "var(--g-habilitado)"), mini(m.indicadores.oportunidad))),
+      {libre: true, nombre: "Histórico por mes"}));
+  }
+
+  const plazo = el("div", {class: "medidor"}, el("div", {class: "linea"},
+    el("span", {text: "Plazo hacia el " + fecha(pl.dia_clave)}), el("strong", {text: pct(pl.transcurrido)})),
+    pista(pl.transcurrido, "var(--borde-control)"));
+  const ritmo = D.en_curso && pl.adelantado != null && (pl.adelantado
+    ? nota("habilitado", "habilitado", "El avance va por delante del calendario: llegó el " + pct(av.valor) +
+        " de las planillas y ha pasado el " + pct(pl.transcurrido) + " del plazo.")
+    : nota("revision", "avisos", "El avance va por detrás del calendario: llegó el " + pct(av.valor) +
+        " de las planillas y ha pasado el " + pct(pl.transcurrido) + " del plazo."));
+  if (ritmo) ritmo.style.marginTop = "16px";
+
+  const r = D.resumen || {};
+  const pendientes = el("ul", {class: "pendientes"}, colas().filter(c => c.casos.length).map(c => el("li", {},
+    el("button", {type: "button", onclick: () => { cola = c.id; casoId = null; busqueda = ""; ir("gestion", true); }},
+      medalla(c.clase), el("span", {class: "txt"}, el("strong", {text: c.nombre}),
+        el("span", {class: "suave chico", text: c.ayuda})), el("b", {text: c.casos.length}), icono("flecha")))));
+
+  $("direccion").replaceChildren(
+    titular(av.cumplen + " de " + av.total + " prestadores ya enviaron su planilla", sub,
+      el("p", {class: "chico"}, "Informe del " + fecha(D.fecha_informe), el("br"),
+        "Fecha límite: " + fecha(D.fecha_limite), el("br"),
+        D.en_curso ? "Faltan " + pl.dias_restantes + plural(pl.dias_restantes, " día", " días") + " para el " +
+          fecha(pl.dia_clave) : "Mes cerrado")),
+    r.texto ? el("div", {class: "panel"}, r.origen === "ia" && el("span", {class: "ia", text: "Texto generado con IA, revisar"}),
+      el("p", {text: r.texto})) : "",
+    tarjetas,
+    el("div", {class: "dos"},
+      panel("Avance del mes", barra, el("div", {class: "leyenda"}, Object.entries(GRUPOS).map(([k, [n]]) =>
+        el("span", {class: k}, el("i"), n))),
+        medidor("Habilitados", ind.habilitados, "var(--g-habilitado)"),
+        medidor("Indicador de oportunidad", ind.oportunidad, null, D.en_curso ? " (parcial)" : ""), plazo, ritmo),
+      panel("Qué falta por atender", pendientes.children.length ? pendientes
+        : vacio("Todo al día", "No hay casos pendientes este mes."))),
+    lista, historico);
+  elegir(grupoElegido && g[grupoElegido].cumplen ? grupoElegido
+    : ["sin_enviar", "corregir", "revision", "habilitado"].find(k => g[k].cumplen) || "habilitado");
+  etiquetarBarra();
+}
+// El porcentaje va dentro del tramo solo si cabe; si no, queda en la tarjeta y en el globo.
+function etiquetarBarra() {
+  document.querySelectorAll(".barra button").forEach(b => {
+    b.textContent = "";
+    const ancho = b.getBoundingClientRect().width;
+    b.style.paddingInline = ancho < 46 ? "0" : "";
+    if (ancho >= 46) b.textContent = b.dataset.texto;
+  });
+}
+addEventListener("resize", () => { if (vista === "direccion") etiquetarBarra(); });
+
+function pintarPersonas(caja) {
+  const suyos = D.casos.filter(c => c.grupo === grupoElegido);
+  const [nombre] = GRUPOS[grupoElegido];
+  caja.replaceChildren(el("header", {}, el("h2", {"aria-live": "polite",
+    text: nombre + ": " + suyos.length + plural(suyos.length, " persona", " personas")}),
+    el("span", {class: "suave chico", text: "Elige otro grupo en las tarjetas o en la barra."})),
+    suyos.length ? tabla([["Nombre"], ["Cédula"], ["Estado"], ["IBC requerido", 1], ["IBC pagado", 1],
+      ["Diferencia", 1], ["Indicador", 1], ["Correo"]], suyos.map(c => el("tr", {},
+      el("th", {scope: "row", text: c.nombre}), el("td", {text: c.cedula || "—"}), el("td", {}, chip(c)),
+      el("td", {class: "num", text: pesos(c.ibc_requerido)}), el("td", {class: "num", text: pesos(c.ibc_pagado)}),
+      el("td", {class: "num", text: pesos(c.diferencia)}),
+      el("td", {class: "num", text: c.estado === "ESPERADO" || c.indicador == null ? "—" : c.indicador}),
+      el("td", {text: c.correo || "Sin correo en el directorio"}))), {nombre: "Personas: " + nombre})
+    : vacio("No hay nadie en este grupo", ""));
+}
+
+// ---------- Gestión Humana ----------
+function colas() {
+  const de = g => D.casos.filter(c => c.grupo === g);
+  return [
+    {id: "corregir", clase: "corregir", nombre: "Devoluciones", ayuda: "Revisar el correo que pide la corrección", casos: de("corregir")},
+    {id: "revision", clase: "revision", nombre: "Revisión manual", ayuda: "Comparar con el PDF y decidir", casos: de("revision")},
+    {id: "sin_enviar", clase: "sin_enviar", nombre: "Sin enviar", ayuda: "Todavía no llega la planilla", casos: de("sin_enviar")},
+    {id: "sin_identificar", clase: "sin_identificar", nombre: "Sin identificar", ayuda: "Buscar a quién pertenece el soporte", casos: de("sin_identificar")},
+    {id: "avisos", clase: "habilitado", nombre: "Avisos a habilitados", ayuda: "El pago sigue; solo se les avisa",
+      casos: de("habilitado").filter(c => correosDe(c).length)},
+  ];
+}
+const revisado = c => { const m = correosDe(c); return m.length > 0 && m.every(x => trabajo(x).revisado); };
+
+function pintarGestion() {
+  const todas = colas();
+  const actual = todas.find(c => c.id === cola && c.casos.length) || todas.find(c => c.casos.length) || todas[0];
+  cola = actual.id;
+  const conCorreo = D.correos.length, hechos = D.correos.filter(m => trabajo(m).revisado).length;
+
+  const lista = el("ul", {class: "lista"});
+  const detalle = el("div", {class: "panel", id: "detalle", tabindex: "-1"});
+  const buscar = el("input", {class: "campo", type: "search", placeholder: "Buscar nombre, cédula o planilla",
+    "aria-label": "Buscar en esta cola"});
+  buscar.value = busqueda;
+  const pintarLista = () => {
+    const q = normal(busqueda.trim());
+    const casos = actual.casos.filter(c => coincide(c, q));
+    if (!casos.some(c => c.id === casoId)) casoId = casos.length ? casos[0].id : null;
+    lista.replaceChildren(...(casos.length ? casos.map(c => el("li", {}, el("button", {type: "button",
+      "aria-current": c.id === casoId ? "true" : null, "data-id": c.id,
+      onclick: () => {
+        casoId = c.id;
+        pintarLista();
+        lista.querySelector('[aria-current="true"]').focus({preventScroll: true});
+        if (matchMedia("(max-width: 980px)").matches) detalle.scrollIntoView({block: "start"});
+      }},
+      el("span", {class: "quien", text: c.nombre}), chip(c),
+      el("span", {class: "abajo suave chico"}, c.cedula || "Sin cédula",
+        revisado(c) && el("span", {class: "listo"}, icono("habilitado"), "Revisado"))))) :
+      [el("li", {}, vacio(q ? "Ningún caso coincide" : "Esta cola está vacía", q ? "Prueba con otro nombre o cédula." : ""))]));
+    pintarCaso(detalle, D.casos.find(c => c.id === casoId));
+  };
+  buscar.addEventListener("input", () => { busqueda = buscar.value; pintarLista(); });
+
+  $("gestion").replaceChildren(
+    titular("Casos por atender", conCorreo
+      ? hechos + " de " + conCorreo + plural(conCorreo, " borrador revisado", " borradores revisados") + " en esta sesión."
+      : "Este mes no hay borradores de correo."),
+    el("div", {class: "mesa"},
+      el("div", {class: "panel cola"},
+        el("div", {class: "colas", role: "group", "aria-label": "Colas de trabajo"},
+          todas.filter(c => c.casos.length || c.id === cola).map(c => el("button", {type: "button",
+            "aria-pressed": String(c.id === cola), "data-cola": c.id,
+            onclick: () => {
+              cola = c.id; casoId = null; busqueda = "";
+              pintarGestion();
+              document.querySelector('[data-cola="' + c.id + '"]').focus();
+            }, text: c.nombre + " " + c.casos.length}))),
+        buscar, lista),
+      detalle));
+  pintarLista();
+}
+
+function comparacion(c) {
+  if (c.ibc_requerido == null || c.ibc_pagado == null) return null;
+  const tope = Math.max(c.ibc_requerido, c.ibc_pagado) || 1;
+  return el("div", {}, el("h3", {text: "IBC pagado frente al requerido"}),
+    el("div", {class: "compara"},
+      "Requerido", pista(c.ibc_requerido / tope, "var(--borde-control)"), el("strong", {class: "num", text: pesos(c.ibc_requerido)}),
+      "Pagado", pista(c.ibc_pagado / tope, "var(--foco)"), el("strong", {class: "num", text: pesos(c.ibc_pagado)}),
+      "Diferencia", el("span"), el("strong", {class: "num", text: pesos(c.diferencia)})));
+}
+function pintarCaso(caja, c) {
+  if (!c) { caja.replaceChildren(vacio("No hay un caso seleccionado", "Elige uno de la lista.")); return; }
+  const s = c.soporte;
+  const dato = (k, v) => v == null || v === "" ? null : el("div", {}, el("dt", {text: k}), el("dd", {text: v}));
+  const bloques = [
+    el("div", {class: "cab"}, el("div", {}, el("h2", {text: c.nombre}),
+      el("p", {class: "suave", text: [c.cedula && "Cédula " + c.cedula, c.correo || "Sin correo en el directorio"]
+        .filter(Boolean).join(" · ")})), chip(c)),
+    nota(c.grupo, c.grupo, (c.codigo_error ? c.codigo_error + ": " : "") + c.motivo,
+      ...c.observaciones.flatMap(o => [el("br"), o])),
+  ];
+  if (c.explicacion) bloques.push(el("div", {class: "nota"}, el("span", {},
+    c.explicacion_origen === "ia" && el("span", {class: "ia", text: "Texto generado con IA, revisar"}),
+    el("p", {text: c.explicacion}))));
+  bloques.push(comparacion(c));
+  if (c.ajuste) bloques.push(el("div", {}, el("h3", {text: "Cálculo del ajuste"}),
+    tabla([["Concepto"], ["Requerido", 1], ["Pagado", 1], ["Ajuste", 1]], c.ajuste.map(f =>
+      el("tr", {class: f.concepto === "Total" && "total"}, el("th", {scope: "row", text: f.concepto}),
+        ...["requerido", "pagado", "ajuste"].map(k => el("td", {class: "num", text: pesos(f[k])})))),
+      {libre: true, nombre: "Cálculo del ajuste"})));
+  const lectura = {plantilla: "Plantilla", ia: "Claude", manual: "Manual"}[c.origen_lectura] || c.origen_lectura;
+  bloques.push(el("div", {}, el("h3", {text: s ? "Lo que dice la planilla" : "Datos del caso"}), el("dl", {class: "datos"},
+    s && [dato("Periodo", nombreMes(s.periodo)),
+      dato("¿Pagada?", s.pagado == null ? "No se pudo leer" : s.pagado ? "Sí" : "No"),
+      dato("Fecha de pago", s.fecha_pago && fecha(s.fecha_pago)), dato("Tipo de cotizante", s.tipo_cotizante),
+      dato("IBC pensión", s.ibc_pension != null && pesos(s.ibc_pension)), dato("IBC salud", s.ibc_salud != null && pesos(s.ibc_salud)),
+      dato("IBC riesgos", s.ibc_riesgos != null && pesos(s.ibc_riesgos)),
+      dato("Tarifa ARL", s.tarifa_arl != null ? tasa(s.tarifa_arl) : null), dato("Operador", c.operador),
+      dato("Planilla", c.numero_planilla), dato("Leída con", lectura)].filter(Boolean),
+    dato("Recibido", c.fecha_recibido ? fecha(c.fecha_recibido) + (c.tardio ? " (tarde)" : "") : "No ha llegado"),
+    dato("Honorarios", c.base_rtte != null ? pesos(c.base_rtte) : null),
+    dato("Riesgo en la Base", c.riesgo), dato("Archivo", c.archivo))));
+
+  const suyos = correosDe(c);
+  if (suyos.length) suyos.forEach(m => bloques.push(editor(m, c)));
+  else bloques.push(nota("", "info", c.estado === "ESPERADO"
+    ? "Todavía no hay correo. El aviso de planilla pendiente (causal 7.4) se prepara cuando el caso pasa a NO ENVIÓ."
+    : "Este caso no tiene un borrador de correo."));
+  if (c.historial.length) bloques.push(el("details", {}, el("summary", {text: "Historial (" + c.historial.length + ")"}),
+    el("ol", {class: "historial"}, c.historial.map(h => el("li", {}, el("strong", {text: fecha(h.fecha) + " · " + h.evento}),
+      el("div", {class: "suave", text: h.detalle}))))));
+  caja.replaceChildren(el("div", {class: "caso"}, bloques.filter(Boolean)));
+}
+
+function editor(m, c) {
+  const b = trabajo(m), idTexto = "texto-" + m.id, idControl = "control-" + m.id;
+  const area = el("textarea", {class: "campo", id: idTexto, spellcheck: "true", lang: "es", "aria-describedby": idControl});
+  area.value = b.texto;
+  const control = el("div", {id: idControl, "aria-live": "polite"});
+  const copiar = el("button", {class: "boton", type: "button", onclick: () => copiarCorreo(m, b)}, icono("copiar"), "Copiar correo");
+  const restaurar = el("button", {class: "boton", type: "button", text: "Volver al original",
+    onclick: () => { area.value = m.cuerpo; cambio(); area.focus(); }});
+  const marcar = el("button", {class: "boton principal", type: "button", onclick: () => {
+    b.revisado = !b.revisado;
+    avisar(b.revisado ? "Borrador marcado como revisado. Aún no se ha enviado." : "El borrador vuelve a estar pendiente.");
+    if (b.revisado && revisado(c)) {
+      const casos = colas().find(x => x.id === cola).casos;
+      const i = casos.findIndex(x => x.id === c.id);
+      const sigue = [...casos.slice(i + 1), ...casos.slice(0, i)].find(x => correosDe(x).length && !revisado(x));
+      if (sigue) { casoId = sigue.id; busqueda = ""; }
+    }
+    pintarGestion();
+    $("detalle").focus({preventScroll: true});
+  }});
+  const refrescar = () => {
+    const {faltan, sobran} = revisarCifras(m, b.texto);
+    const mal = faltan.length || sobran.length, editado = b.texto !== m.cuerpo;
+    area.setAttribute("aria-invalid", mal ? "true" : "false");
+    copiar.disabled = marcar.disabled = !!mal;
+    restaurar.hidden = !editado;
+    marcar.replaceChildren(b.revisado ? "Volver a pendiente" : "Marcar como revisado");
+    control.replaceChildren(mal
+      ? nota("corregir", "avisos", "Las cifras no coinciden con las que calculó el motor. " +
+          (faltan.length ? "Falta: " + faltan.join(", ") + ". " : "") +
+          (sobran.length ? "No estaba en el original: " + sobran.join(", ") + "." : ""))
+      : nota("habilitado", "habilitado", "Las cifras coinciden con las que calculó el motor."));
+    if (editado && !mal) {
+      const n = nota("revision", "avisos", "El flujo de Teams envía el texto original. Para usar tu versión, copia el " +
+        "correo, envíala tú y rechaza el original en Teams. Los cambios se pierden al cerrar esta página.");
+      n.style.marginTop = "8px";
+      control.append(n);
+    }
+  };
+  const cambio = () => {
+    b.texto = area.value;
+    b.revisado = false;
+    const marca = document.querySelector('.lista [data-id="' + c.id + '"] .listo');
+    if (marca) marca.remove();
+    refrescar();
+  };
+  area.addEventListener("input", cambio);
+  refrescar();
+  return el("div", {class: "correo"},
+    el("h3", {text: "Borrador de correo · causal " + m.causal}),
+    el("dl", {class: "datos"},
+      el("div", {}, el("dt", {text: "Para"}), el("dd", {text: m.para || "Falta el correo: complétalo a mano"})),
+      el("div", {}, el("dt", {text: "Asunto"}), el("dd", {text: m.asunto}))),
+    el("label", {for: idTexto, text: "Mensaje"}), area, control,
+    el("div", {class: "acciones"}, marcar, copiar, restaurar),
+    el("p", {class: "suave chico", text: "Desde aquí no se envía nada. La aprobación y el envío se hacen en Teams."}));
+}
+async function copiarCorreo(m, b) {
+  const texto = "Para: " + (m.para || "") + "\nAsunto: " + m.asunto + "\n\n" + b.texto;
+  let bien = false;
+  try { await navigator.clipboard.writeText(texto); bien = true; } catch (e) {
+    const foco = document.activeElement, t = el("textarea");
+    t.value = texto; document.body.append(t); t.select();
+    try { bien = document.execCommand("copy"); } catch (e2) { bien = false; }
+    t.remove();
+    if (foco) foco.focus();
+  }
+  avisar(bien ? "Correo copiado con destinatario y asunto." : "No se pudo copiar. Selecciona el texto y usa Ctrl+C.");
+}
+
+// ---------- Contabilidad ----------
+function pintarContabilidad() {
+  const k = D.contabilidad;
+  const casos = D.casos.filter(c => c.cedula && c.grupo !== "sin_honorarios");
+  const tarjeta = (clase, nombre, valor, detalle, dinero) => el("div", {class: "tarjeta"},
+    el("span", {class: "nombre"}, medalla(clase), nombre), el("div", {class: "valor" + (dinero ? " dinero" : ""), text: valor}),
+    el("div", {class: "suave chico", text: detalle}));
+  const filtro = el("select", {"aria-label": "Filtrar por autorización"},
+    [["si", "Autorizados"], ["no", "No autorizados"], ["mas", "Pago de más"], ["", "Todos"]]
+      .map(([v, t]) => el("option", {value: v, text: t})));
+  const buscar = el("input", {type: "search", placeholder: "Buscar nombre o cédula", "aria-label": "Buscar"});
+  const cuenta = el("h2", {"aria-live": "polite"});
+  const caja = el("div");
+  const visibles = () => casos.filter(c => ({si: c.habilita, no: !c.habilita, mas: c.estado === "PAGO DE MÁS"})[filtro.value] ?? true)
+    .filter(c => coincide(c, normal(buscar.value.trim())));
+  const exportar = el("button", {class: "boton principal", type: "button", onclick: () => descargar(visibles())},
+    icono("bajar"), "Exportar esta lista (CSV)");
+  const pintar = () => {
+    const v = visibles();
+    cuenta.textContent = v.length + plural(v.length, " prestador", " prestadores");
+    exportar.disabled = !v.length;
+    caja.replaceChildren(v.length ? tabla([["Nombre"], ["Cédula"], ["Autoriza pago"], ["Estado"], ["Honorarios", 1],
+      ["IBC requerido", 1], ["IBC pagado", 1], ["Diferencia", 1]], v.map(c => el("tr", {},
+      el("th", {scope: "row", text: c.nombre}), el("td", {text: c.cedula}), el("td", {text: c.habilita ? "Sí" : "No"}),
+      el("td", {}, chip(c)), ...["base_rtte", "ibc_requerido", "ibc_pagado", "diferencia"].map(x =>
+        el("td", {class: "num", text: pesos(c[x])})))), {nombre: "Autorización de pago"})
+      : vacio("Ningún prestador coincide", "Cambia el filtro o la búsqueda."));
+  };
+  filtro.addEventListener("change", pintar);
+  buscar.addEventListener("input", pintar);
+  $("contabilidad").replaceChildren(
+    titular(k.autorizados + plural(k.autorizados, " prestador autorizado", " prestadores autorizados") + " para pago",
+      D.en_curso ? "Lista parcial al " + fecha(D.fecha_informe) + ": puede cambiar mientras el mes siga en curso."
+        : "Lista del mes cerrado."),
+    el("div", {class: "tarjetas"},
+      tarjeta("habilitado", "Honorarios autorizados", pesos(k.base_autorizada), k.autorizados + " prestadores", true),
+      tarjeta("corregir", "Honorarios no autorizados", pesos(k.base_no_autorizada), k.no_autorizados + " prestadores", true),
+      tarjeta("habilitado", "Pago de más", k.pago_de_mas, "Se registra para retención en la fuente"),
+      tarjeta("sin_honorarios", "Sin honorarios", D.indicadores.sin_honorarios, "No entran en esta lista")),
+    el("div", {class: "panel"}, el("header", {}, cuenta, el("div", {class: "filtros"}, filtro, buscar, exportar)), caja));
+  pintar();
+}
+function descargar(casos) {
+  // Un texto que empieza como fórmula se neutraliza para que Excel no lo ejecute.
+  const celda = v => {
+    let t = v == null ? "" : String(v);
+    if (typeof v === "string" && /^[=+\-@\t\r]/.test(t)) t = "'" + t;
+    return '"' + t.replace(/"/g, '""') + '"';
+  };
+  const filas = [["Cédula", "Nombre", "Estado", "Autoriza pago", "Honorarios", "IBC requerido", "IBC pagado", "Diferencia"],
+    ...casos.map(c => [c.cedula, c.nombre, c.estado, c.habilita ? "Sí" : "No", c.base_rtte, c.ibc_requerido, c.ibc_pagado, c.diferencia])];
+  const url = URL.createObjectURL(new Blob(["﻿" + filas.map(f => f.map(celda).join(";")).join("\r\n")],
+    {type: "text/csv;charset=utf-8"}));
+  const a = el("a", {href: url, download: "contabilidad_" + D.periodo + (D.en_curso ? "_parcial" : "") + ".csv"});
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  avisar("Se exportaron " + casos.length + plural(casos.length, " fila.", " filas."));
+}
+
+// ---------- Reglas y plantillas ----------
+function pintarReglas() {
+  const p = D.parametros;
+  const fila = (k, v) => el("div", {}, el("dt", {text: k}), el("dd", {text: v}));
+  const TITULOS = {"7.1": "Planilla de otro periodo", "7.2": "Planilla incorrecta", "7.3": "Pendiente de ajuste",
+    "7.4": "Planilla pendiente", "7.5": "Clase de riesgo ARL", "4.3": "PDF con contraseña"};
+  const sel = el("select", {class: "campo", id: "sel-plantilla"}, D.plantillas.map((t, i) =>
+    el("option", {value: i, text: t.causal + " · " + (TITULOS[t.causal] || t.asunto)})));
+  const asunto = el("p"), cuerpo = el("div", {class: "plantilla"});
+  const marcado = t => t.split(/(\{\w+\})/).map(x => /^\{\w+\}$/.test(x) ? el("mark", {text: x}) : x);
+  const ver = () => {
+    const t = D.plantillas[+sel.value];
+    asunto.replaceChildren(el("strong", {text: "Asunto: "}), ...marcado(t.asunto));
+    cuerpo.replaceChildren(...marcado(t.cuerpo));
+  };
+  sel.addEventListener("change", ver);
+  const i = D.plantillas.findIndex(t => t.causal === "7.3");
+  if (i >= 0) sel.value = i;
+  const roles = [["Dirección", "El mes, los indicadores y el histórico, hasta la persona", "Consultar"],
+    ["Analista de Gestión Humana", "Casos, planillas y borradores", "Revisar borradores, aprobar en Teams y resolver la revisión manual"],
+    ["Contabilidad", "IBC pagado, diferencias y quién puede cobrar", "Consultar y exportar la lista"],
+    ["Administrador", "Parámetros, plantillas y bitácora", "Proponer cambios de reglas y plantillas; asignar roles"]];
+  asunto.style.marginTop = "14px";
+  const pregunta = nota("revision", "avisos", "Por confirmar con AZA: el día clave (" + p.dia_clave + ") no aparece en el " +
+    "procedimiento. Solo se usa para mostrar el avance del plazo; no cambia ningún estado.");
+  pregunta.style.marginTop = "16px";
+  const especial = nota("revision", "avisos", "Por confirmar con AZA: los prestadores Especiales " + (p.especial_a_revision
+    ? "siempre quedan en revisión manual, aunque el pago coincida." : "se validan sin pasar siempre por revisión manual."));
+  especial.style.marginTop = "8px";
+  $("reglas").replaceChildren(
+    titular("Reglas con las que se calculó " + nombreMes(D.periodo), "Esta vista es de consulta. Los cambios se hacen en el motor, con pruebas."),
+    el("div", {class: "mitades"},
+      panel("Parámetros del mes", el("dl", {class: "parametros"},
+        fila("Porcentaje de IBC sobre honorarios", pct(p.porcentaje_ibc)), fila("Salario mínimo", pesos(p.smmlv)),
+        fila("Tolerancia por debajo", pesos(p.tolerancia_abajo)),
+        fila("Día hábil límite del mes siguiente", p.dia_habil_corte), fila("Día clave del mes siguiente", p.dia_clave),
+        fila("Tarifa de pensión", tasa(+(p.tarifa_pension * 100).toFixed(3))),
+        fila("Tarifa de salud", tasa(+(p.tarifa_salud * 100).toFixed(3))),
+        ...Object.entries(p.tarifa_arl).map(([r, v]) => fila("Tarifa ARL, riesgo " + r, tasa(v))),
+        fila("Tipo de cotizante esperado", p.tipo_cotizante)), pregunta, especial),
+      panel("Plantillas de correo", el("label", {for: "sel-plantilla", text: "Causal "}), sel, asunto, cuerpo,
+        el("p", {class: "suave chico", text: "El motor llena los campos resaltados con las cifras de la validación."}))),
+    panel("Roles previstos", tabla([["Rol"], ["Ve"], ["Puede hacer"]], roles.map(([r, v, h]) => el("tr", {},
+      el("th", {scope: "row", text: r}), el("td", {text: v}), el("td", {text: h}))), {libre: true, nombre: "Roles"}),
+      el("p", {class: "suave chico", text: "Estos permisos se aplicarán en SharePoint. En este archivo local no hay control de acceso."})));
+  ver();
+}
+
+// ---------- Navegación ----------
+const PINTAR = {direccion: pintarDireccion, gestion: pintarGestion, contabilidad: pintarContabilidad, reglas: pintarReglas};
+function ir(v, enfocar) {
+  vista = VISTAS.includes(v) ? v : "direccion";
+  for (const x of VISTAS) {
+    const t = $("t-" + x), activa = x === vista;
+    t.setAttribute("aria-selected", activa);
+    t.tabIndex = activa ? 0 : -1;
+    $(x).hidden = !activa;
+  }
+  $("globo").hidden = true;
+  // La barra evita que el navegador salte a la sección que tiene ese id.
+  if (location.hash !== "#/" + vista) history.replaceState(null, "", "#/" + vista);
+  PINTAR[vista]();
+  // En móvil las pestañas se desplazan de lado: la activa siempre queda a la vista.
+  const fila = $("t-" + vista).parentElement;
+  fila.scrollLeft = $("t-" + vista).offsetLeft - fila.offsetLeft - 16;
+  if (enfocar) { scrollTo(0, 0); $("t-" + vista).focus(); }
+}
+VISTAS.forEach((v, i) => {
+  const t = $("t-" + v);
+  t.addEventListener("click", () => ir(v));
+  t.addEventListener("keydown", e => {
+    const n = {ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: VISTAS.length - 1}[e.key];
+    if (n == null) return;
+    e.preventDefault();
+    ir(VISTAS[(n + VISTAS.length) % VISTAS.length], true);
+  });
+});
+addEventListener("hashchange", () => { const v = location.hash.slice(2); if (VISTAS.includes(v)) ir(v); });
+function elegirMes(i) {
+  D = MESES[i];
+  grupoElegido = cola = casoId = null;
+  busqueda = "";
+  const n = colas().filter(c => c.id !== "sin_enviar").reduce((s, c) => s + c.casos.length, 0);
+  $("cuenta-gestion").textContent = n;
+  $("cuenta-gestion").hidden = !n;
+  $("cuenta-gestion").setAttribute("aria-label", n + " casos por atender");
+  $("generado").textContent = "Generado el " + fecha(D.generado) + " a las " + (D.generado.split("T")[1] || "").slice(0, 5) + ".";
+  ir(vista);
+}
+MESES.forEach((m, i) => $("mes").append(el("option", {value: i,
+  text: mayus(nombreMes(m.periodo)) + (m.en_curso ? " · en curso" : " · cerrado")})));
+$("mes").addEventListener("change", e => elegirMes(+e.target.value));
+vista = VISTAS.includes(location.hash.slice(2)) ? location.hash.slice(2) : "direccion";
+elegirMes(0);
+</script>
+</body>
+</html>

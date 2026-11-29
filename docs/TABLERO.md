@@ -8,7 +8,7 @@ Claude Code) lo pueda implementar sin reinterpretar el diseño.
 |---|---|
 | 0. Decisiones y aprobaciones | Pendiente (AZA) |
 | 1. Contrato de datos del tablero | ✅ `salidas/tablero.py`, `tests/test_tablero.py` |
-| 2. Tablero v1 y aprobación de correos | Parcial: JSON en `Salidas/` y verificador de cifras ✅; flujos y página por montar |
+| 2. Tablero v1 y aprobación de correos | Parcial: JSON, verificador de cifras y tablero local Inspector Pila ✅; flujos y página por montar |
 | 3. Claude en el tablero (C1, C2) | Pendiente |
 | 4. Carril 2 asistido (C3, C4) | ✅ sin API ([CARRIL2_CLAUDE.md](CARRIL2_CLAUDE.md)); falta mostrarlo en el tablero |
 | 5. Operación continua | Pendiente |
@@ -22,7 +22,7 @@ Automate y adaptador de carpeta) y [CARRIL2_CLAUDE.md](CARRIL2_CLAUDE.md) (Claud
 
 | Pieza | Hoy | Lo que le falta para el tablero |
 |---|---|---|
-| Adaptador de carpeta (`adaptadores/carpeta_o365.py`) | Trabaja sobre la biblioteca de SharePoint sincronizada; escribe `Salidas/`, `Correos/pendientes/` y `salud.json` | Nada: ya deja también `Salidas/tablero_AAAA-MM.json` |
+| Adaptador de carpeta (`adaptadores/carpeta_o365.py`) | Trabaja sobre la biblioteca de SharePoint sincronizada; escribe `Salidas/`, `Correos/pendientes/` y `salud.json` | Nada: ya deja también `Salidas/tablero_AAAA-MM.json` y `visor_AAAA-MM.html` |
 | Excel maestro (`salidas/excel_maestro.py`) | Hojas Control, Bitácora, Correos y Contabilidad | Es para auditar, no un contrato de datos: por eso existe el JSON del tablero |
 | Aprobación de correos | Flujo 2 de Power Automate: aprobación en Teams y envío desde el buzón compartido | Una vista consolidada del mes y, más adelante, poder editar el texto sin tocar cifras |
 | Carril 2 (`lectura/carril2_asistido.py`) | Paquete con datos tapados para el proyecto de Claude de AZA; la respuesta pasa por las mismas reglas | Ver en el tablero qué casos esperan respuesta de Claude o tienen problemas |
@@ -111,6 +111,10 @@ el motor.
 | Sin identificar | `len(Mes.sin_identificar)` | `conciliacion.Mes` |
 | Borradores por aprobar | archivos en `Correos/pendientes/` | carpeta (Flujo 2) |
 | Días hábiles al corte | hoy frente a `Mes.fecha_limite` | `calendario` |
+| Grupos del mes | habilitado, corregir, revisión y sin enviar: excluyentes, suman los prestadores con honorarios | `salidas.tablero.grupo(Estado)` |
+| Avance del mes | prestadores con honorarios que ya enviaron / prestadores con honorarios | `indicadores.avance` |
+| Plazo hacia el día clave | días transcurridos del mes siguiente / `dia_clave` (15, **por confirmar con AZA**). Solo informa: no cambia ningún estado | `Reglas.dia_clave` |
+| Totales de Contabilidad | prestadores y honorarios autorizados y no autorizados; pagos de más | `HABILITAN` y Base |
 | Lectura por carril | conteo por `Soporte.origen_lectura` (plantilla, ia, manual) | `Mes.soportes` |
 
 ## 5. Dónde aporta Claude
@@ -177,10 +181,12 @@ Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` 
 
    ```json
    {
-     "version": 1,
+     "version": 2,
      "periodo": "2026-10",
-     "generado": "2026-11-07T10:15:00",
-     "fecha_limite": "2026-11-07",
+     "generado": "2026-11-10T10:15:00",
+     "fecha_informe": "2026-11-10",
+     "fecha_limite": "2026-11-09",
+     "en_curso": false,
      "indicadores": {
        "oportunidad": {"cumplen": 5, "total": 13, "valor": 0.3846},
        "habilitados": {"cumplen": 6, "total": 13, "valor": 0.4615},
@@ -212,6 +218,17 @@ Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` 
    borrador original para el verificador.
    Los soportes sin identificar van al final de `casos` con `id` s-NN y `cedula` nula. Los días
    hábiles al corte salen de `calendario.dias_habiles_hasta`.
+
+   **La versión 2 agregó** lo que necesita la pantalla, para que ninguna página tenga que
+   calcularlo. Los campos de la versión 1 se conservan:
+
+   | Dónde | Campos |
+   |---|---|
+   | Raíz | `fecha_informe`; `en_curso` (alguien sigue ESPERADO, así que los indicadores son parciales); `contabilidad` (totales); `parametros` (las reglas con que calculó el motor); `plantillas` (correos) |
+   | `indicadores` | `grupos` y `avance`, con `cumplen`, `total` y `valor`; `sin_honorarios`; `plazo` (`dia_clave`, `dias_restantes`, `transcurrido`, `adelantado`) |
+   | Cada caso | `grupo`; `ajuste` (tabla del Formato de Ajuste, solo en PENDIENTE AJUSTE); `soporte` (lo que se compara con el PDF); `historial` (eventos de la Bitácora) |
+
+   Si cambia el significado de un campo o se quita uno, se sube `VERSION` en `salidas/tablero.py`.
    *Hecho cuando:* la demo escribe `demo_salida/2026-10/tablero_2026-10.json`. ✅
 6. **Pruebas en `tests/test_tablero.py`:** los conteos cuadran con el Excel maestro; el
    indicador de oportunidad excluye SIN HONORARIOS; un caso sin identificar aparece en
@@ -266,11 +283,41 @@ Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` 
     *Hecho cuando:* Gestión Humana entiende el estado del mes y sabe qué atender sin abrir el
     Excel.
 
-    **Mientras tanto, visor local.** `salidas/visor.py` arma una página HTML sin conexión con las
-    mismas vistas por rol (Dirección, Gestión Humana, borradores, Contabilidad), solo de lectura.
-    La demo la deja en `demo_salida/2026-10/visor_2026-10.html`; para otro JSON:
-    `python -m validador.salidas.visor Salidas/tablero_AAAA-MM.json --abrir`. Trae nombres y
-    cédulas: se guarda con los mismos cuidados que el JSON y no reemplaza la página por rol.
+    **Mientras tanto, tablero local Inspector Pila.** ✅ `salidas/visor.py` arma una página HTML sin
+    conexión con la interfaz de `salidas/recursos/visor.html`. El adaptador la deja en
+    `Salidas/visor_AAAA-MM.html` en cada ejecución. Se abre desde la carpeta sincronizada.
+
+    | Vista | Qué permite |
+    |---|---|
+    | Dirección | Ver el avance, los cuatro grupos, los indicadores, el plazo y los meses anteriores; tocar un grupo para ver sus personas |
+    | Gestión Humana | Recorrer las colas (devoluciones, revisión manual, sin enviar, sin identificar, avisos) con la evidencia, el ajuste, el historial y el borrador de cada caso |
+    | Contabilidad | Ver los totales, filtrar quién puede cobrar y exportar la lista a CSV |
+    | Reglas y plantillas | Consultar los parámetros, las plantillas, los roles previstos y lo que falta confirmar con AZA |
+
+    Para verlo con 68 prestadores ficticios y tres meses:
+
+    ```bash
+    python -m validador.demo_tablero --abrir
+    ```
+
+    Para otro mes: `python -m validador.salidas.visor Salidas/tablero_AAAA-MM.json --abrir`. Incluye
+    los demás `tablero_*.json` de la carpeta como histórico (`--solo` los omite). Si un mes está
+    dañado o es de otra versión del contrato, lo omite y lo avisa al usar este comando; para
+    recuperarlo, vuelve a procesar ese mes.
+
+    Límites, que son a propósito:
+
+    - **No envía nada.** El envío sigue en el Flujo 2, que manda el texto original. Para usar una
+      versión editada hay que copiarla, enviarla a mano y rechazar el original en Teams.
+    - **Compara las cifras del borrador editado** con las del original, igual que `conserva_cifras`.
+      Si no coinciden, bloquea «Copiar correo» y «Marcar como revisado». Una prueba exige que el
+      patrón de la página sea el mismo de `verificador.CIFRA`. Es una ayuda para la analista; no
+      reemplaza la verificación del motor prevista para la v2.
+    - **No guarda cambios.** Las ediciones y las marcas de revisado se pierden al cerrar la página;
+      si hay alguna, el navegador avisa.
+    - **Las pestañas no son permisos.** El archivo trae nombres, cédulas, correos y honorarios de
+      todos los meses incluidos: quien lo abre ve todo. Se guarda con los mismos cuidados que el
+      JSON, solo para `SS-GestionHumana` y `SS-Administrador`, y no reemplaza la página por rol.
 
 ### Fase 3. Claude en el tablero: C1 y C2 (desarrollo, 1 semana)
 
@@ -384,6 +431,7 @@ Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` 
 | Qué prueba | Archivo |
 |---|---|
 | El JSON del tablero cuadra con el Excel maestro (ya corre) | `tests/test_tablero.py` |
+| Grupos, plazo, ajuste y totales de Contabilidad; tablero local con varios meses y sin conexión (ya corre) | `tests/test_tablero.py` |
 | El verificador detecta cifras inventadas o borradas (ya corre) | `tests/test_tablero.py` |
 | El adaptador de carpeta deja el JSON del tablero con el caso del carril 2 (ya corre) | `tests/test_carril2.py` |
 | Un borrador editado con cifra cambiada queda en `Correos/bloqueados/` (v2) | `tests/test_carril2.py` |

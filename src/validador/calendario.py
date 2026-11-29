@@ -5,6 +5,9 @@ from datetime import date, timedelta
 
 import holidays
 
+MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre",
+         "noviembre", "diciembre")
+
 
 def es_habil(dia: date) -> bool:
     return dia.weekday() < 5 and dia not in holidays.CO(years=dia.year)
@@ -28,6 +31,11 @@ def dias_habiles_hasta(desde: date, hasta: date) -> int:
         dias += es_habil(dia)
         dia += timedelta(days=1)
     return dias
+
+
+def mes_anterior(anio: int, mes: int) -> str:
+    """El período AAAA-MM que se entrega en el mes dado (inverso de `mes_siguiente`)."""
+    return f"{anio - 1}-12" if mes == 1 else f"{anio}-{mes - 1:02d}"
 
 
 def mes_siguiente(periodo: str) -> tuple[int, int]:

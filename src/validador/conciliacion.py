@@ -95,6 +95,21 @@ class Mes:
             self.recibidos.setdefault(cedula, recibido)
         return cedula, resultado
 
+    def dejar_en_revision(self, cedula: str, resultado: Resultado, recibido: date | None = None,
+                          archivo: str = "") -> None:
+        """Esta persona envió algo que no se pudo validar: que el corte no la marque como NO ENVIÓ.
+
+        Solo cambia a quien sigue ESPERADO; una planilla ya validada se conserva.
+        """
+        if self.estados[cedula].estado != Estado.ESPERADO:
+            return
+        self.estados[cedula] = resultado.model_copy(
+            update={"ibc_requerido": self.estados[cedula].ibc_requerido})
+        if recibido:
+            self.recibidos.setdefault(cedula, recibido)
+        self._anotar(cedula, "LECTURA", f"{resultado.motivo} Asignado por el remitente. "
+                                        f"Archivo: {archivo or 'sin nombre'}.", recibido)
+
     def _quien(self, soporte: Soporte, remitente: str) -> str | None:
         if soporte.cedula in self.expectativas:
             return soporte.cedula
@@ -113,6 +128,10 @@ class Mes:
         # El indicador cuenta el primer correo recibido.
         primero = self.recibidos.get(cedula or "", recibido)
         resultado = evaluar(evaluado, esperado, self.periodo, self.reglas, primero, self.fecha_limite, ibc_previo)
+        if previo and previo.habilita and resultado.estado == Estado.OTRO_PERIODO:
+            # La planilla de otro mes (por ejemplo, la siguiente, anticipada) no anula la de este.
+            self._anotar(cedula, "LECTURA", f"{resultado.motivo} Se conserva el estado {previo.estado.value}.", recibido)
+            return cedula, resultado
         if esperado is not None:
             self.estados[esperado.cedula] = resultado
             self.soportes.setdefault(esperado.cedula, []).append(soporte)

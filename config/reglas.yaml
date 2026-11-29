@@ -11,6 +11,7 @@ reglas:
   tipo_cotizante: "59"
   especial_a_revision: true   # la tabla dice "marcar siempre como revisión manual" (por confirmar)
   dia_habil_corte: 5          # 5.º día hábil del mes N+1, sin sábados, domingos ni festivos
+  dia_clave: 15               # día clave del mes N+1; solo informa en el tablero (por confirmar con AZA)
 
 # Encabezados de la Base para SS: se buscan por prefijo, sin tildes ni mayúsculas.
 columnas:
