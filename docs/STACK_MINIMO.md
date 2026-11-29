@@ -1,5 +1,8 @@
 # Stack tecnológico mínimo
 
+> **La recepción real todavía no se puede activar:** falta conectar el motor con el manifiesto y
+> la confirmación del [Flujo 1](AUTOMATIZACION_O365.md#flujo-1--recibir-planillas).
+
 Esto es lo que necesita una empresa para usar Inspector Pila v1. El motor no depende de una
 empresa en particular, pero la v1 sí espera un procedimiento y unos archivos compatibles
 ([requisitos del proceso](#requisitos-del-proceso)).
@@ -25,7 +28,7 @@ debe confirmar las licencias con su contrato antes de implementar**, porque pued
 | Exchange Online | Un buzón compartido. Hasta 50 GB no necesita licencia propia; cada persona que lo usa sí necesita un buzón con licencia [1] | Recibir planillas y enviar correos aprobados |
 | SharePoint Online | Una biblioteca con permisos por carpeta e historial de versiones | Guardar entradas, salidas y auditoría |
 | OneDrive | Sincronizar la biblioteca en el equipo del motor, con **Mantener siempre en este dispositivo** | Que el motor pueda leer y escribir los archivos |
-| Power Automate | Flujos 1 y 2, con conectores estándar de Outlook, SharePoint y Aprobaciones [2] [3] | Recibir planillas, pedir la aprobación y enviar |
+| Power Automate | Flujos 1 (1A, 1B y 1C) y 2, con conectores estándar de Outlook, SharePoint y Aprobaciones [2] [3] | Recibir planillas, pedir la aprobación y enviar |
 | Dataverse para Aprobaciones | En el entorno predeterminado se crea automáticamente. En otro entorno, la primera ejecución la debe hacer un administrador de ese entorno [3] | Guardar las aprobaciones |
 | Microsoft Teams | Aplicación Aprobaciones habilitada. También se puede aprobar por correo | Aprobar o rechazar borradores |
 | Microsoft Entra ID | Cuentas individuales, grupos por rol y, como recomendación, autenticación multifactor | Controlar el acceso e identificar a quien aprueba |
@@ -98,7 +101,10 @@ Si algún requisito no coincide, hay que adaptar y probar el sistema antes de us
 - [ ] TI confirmó las licencias, los conectores permitidos por sus políticas y el dueño de los flujos.
 - [ ] `pip install -e ".[dev,pdf]"`, `pytest -q` y `python -m validador.demo_auditoria` funcionan en el
       equipo de destino.
-- [ ] El Flujo 1 deja el PDF y su `.json`, y la sincronización con OneDrive funciona.
+- [ ] El motor lee el manifiesto y escribe la confirmación. **Todavía no está implementado.**
+- [ ] El Flujo 1 pasó todas sus
+      [pruebas](AUTOMATIZACION_O365.md#pruebas-antes-de-activarlo): no pierde correos, solo mueve
+      los confirmados y avisa de los que faltan.
 - [ ] El Flujo 2 registra quién aprueba y quién rechaza, y solo envía los correos aprobados.
 - [ ] Solo los roles autorizados pueden abrir `Auditoria/`, y nadie que prepare o apruebe puede
       modificarla.

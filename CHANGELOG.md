@@ -4,6 +4,10 @@ Este archivo sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Changed
+
+- Nuevo diseño del Flujo 1 en `docs/AUTOMATIZACION_O365.md`: recibe cualquier asunto y formato, crea un manifiesto al final, solo mueve el correo cuando el motor confirma y avisa de los que faltan. **Todavía no se puede activar:** el motor aún no lee el manifiesto ni escribe la confirmación.
+
 ## [1.0.0] - 2026-11-29
 
 ### Added

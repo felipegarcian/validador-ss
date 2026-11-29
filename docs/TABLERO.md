@@ -56,7 +56,8 @@ Son los de `CLAUDE.md`, aplicados al tablero:
 ## 3. Arquitectura
 
 ```
- Buzón compartido ──Flujo 1──► 01_Entrada/ (PDF + .json)
+ Pruebas con datos ficticios ──► 01_Entrada/ (PDF + .json)
+ (el Flujo 1 todavía no está conectado: AUTOMATIZACION_O365.md)
                                    │
                                    ▼
                    MOTOR (carpeta_o365, cada 10 min, determinista)
@@ -241,8 +242,9 @@ Cada paso termina con «Hecho cuando». No se pasa al siguiente sin `pytest -q` 
 
 8. **Montar los flujos 1, 2 y 3** de [AUTOMATIZACION_O365.md](AUTOMATIZACION_O365.md) y la
    tarea programada del motor (`python -m validador.adaptadores.carpeta_o365 <raíz> --periodo AAAA-MM`).
-   *Hecho cuando:* un correo de prueba llega a `01_Entrada/`, el motor lo procesa y su borrador
-   se aprueba en Teams y sale del buzón compartido.
+   El Flujo 1 necesita primero que el motor lea su manifiesto y escriba la confirmación.
+   *Hecho cuando:* el Flujo 1 pasa sus pruebas, el motor procesa y confirma un correo de prueba, y su
+   borrador se aprueba en Teams y sale del buzón compartido.
 9. **JSON del tablero en `Salidas/`.** El adaptador de carpeta llama a `tablero.escribir` en
    cada ejecución, junto al Excel maestro. Se reescribe completo: es idempotente como el resto.
    *Hecho cuando:* `tests/test_carril2.py` encuentra `Salidas/tablero_2026-10.json` con el caso
