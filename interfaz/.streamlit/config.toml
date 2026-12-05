@@ -1,0 +1,17 @@
+[theme]
+base = "light"
+primaryColor = "#6aa800"
+backgroundColor = "#f2f3f7"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#16181d"
+font = "sans serif"
+
+[server]
+headless = true  # apaga el aviso "Help agents write better apps" de Streamlit
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

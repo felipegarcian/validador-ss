@@ -4,6 +4,10 @@ Este archivo sigue [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/
 
 ## [Unreleased]
 
+### Added
+
+- Interfaz web en `interfaz/` (Streamlit), sin cambios en el motor. Tiene vistas para Dirección, Gestión Humana y Contabilidad sobre el contrato del tablero, y en ellas se aprueban los borradores de correo. El carril 2 es automático: Claude lee y explica, la analista aprueba y las reglas deciden. También propone plantillas para que TI las active. Incluye una demostración con datos ficticios y el video `docs/demo/demo-inspector-pila.mp4`.
+
 ### Fixed
 
 - Un documento enviado por alguien que figura como otra persona ya no habilita el pago ni suma un ajuste: queda sin asignar y en revisión (I-03).
